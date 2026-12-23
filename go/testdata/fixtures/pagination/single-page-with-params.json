@@ -1,0 +1,107 @@
+{
+  "name": "pagination/single-page-with-params",
+  "description": "page and size are sent as query parameters (1-based); the page exposes data/page/size/totalPages/totalElements.",
+  "steps": [
+    {
+      "call": "customers.list",
+      "args": [
+        {
+          "page": 2,
+          "size": 2
+        }
+      ],
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/api/auth/login",
+            "body": {
+              "base64Hashed": "c2tfdGVzdF9maXh0dXJlX3NlY3JldF9kb19ub3RfdXNlXzAwMDE6YXBwX3Rlc3RfZml4dHVyZV8wMDAx"
+            },
+            "headersAbsent": [
+              "authorization"
+            ]
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "status": "success",
+              "responseCode": "00",
+              "message": "Successful",
+              "responseData": {
+                "accessToken": "tok_fixture_1",
+                "expireAt": "2027-01-11T10:00:00.000+00:00"
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/api/v1/customer/all",
+            "query": {
+              "page": "2",
+              "size": "2"
+            },
+            "headers": {
+              "authorization": "Bearer tok_fixture_1"
+            }
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "status": "success",
+              "responseCode": "00",
+              "message": "Successful",
+              "responseData": {
+                "content": [
+                  {
+                    "customerId": "cust_00000000000003",
+                    "fullname": "Customer 3",
+                    "email": "ada@example.com",
+                    "phoneNumber": "+2348000000001",
+                    "createdAt": "2027-01-01T09:00:00.000+00:00"
+                  },
+                  {
+                    "customerId": "cust_00000000000004",
+                    "fullname": "Customer 4",
+                    "email": "ada@example.com",
+                    "phoneNumber": "+2348000000001",
+                    "createdAt": "2027-01-01T09:00:00.000+00:00"
+                  }
+                ],
+                "totalElements": 5,
+                "totalPages": 3,
+                "pageNumber": 2,
+                "pageSize": 2
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "data": [
+            {
+              "customerId": "cust_00000000000003"
+            },
+            {
+              "customerId": "cust_00000000000004"
+            }
+          ],
+          "page": 2,
+          "size": 2,
+          "totalPages": 3,
+          "totalElements": 5,
+          "hasNextPage": true
+        }
+      }
+    }
+  ],
+  "config": {
+    "environment": "sandbox",
+    "appId": "app_test_fixture_0001",
+    "secretKey": "sk_test_fixture_secret_do_not_use_0001",
+    "now": "2027-01-04T10:00:00.000Z"
+  }
+}

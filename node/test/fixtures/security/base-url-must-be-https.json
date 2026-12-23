@@ -1,0 +1,22 @@
+{
+  "name": "security/base-url-must-be-https",
+  "description": "A plain-http base URL is refused (except localhost), so credentials never travel unencrypted.",
+  "config": {
+    "environment": "sandbox",
+    "appId": "app_test_fixture_0001",
+    "secretKey": "sk_test_fixture_secret_do_not_use_0001",
+    "now": "2027-01-04T10:00:00.000Z",
+    "baseUrl": "http://api.example.com"
+  },
+  "steps": [
+    {
+      "construct": true,
+      "expect": {
+        "error": {
+          "class": "ValidationError",
+          "param": "baseUrl"
+        }
+      }
+    }
+  ]
+}

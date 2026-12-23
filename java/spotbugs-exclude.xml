@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Every exclusion states why it is safe. -->
+<FindBugsFilter>
+  <!-- Returned maps and lists are unmodifiable copies; services, the token store and the HTTP client are
+       shared on purpose (the client is a facade over them). -->
+  <Match>
+    <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+  </Match>
+  <!-- null means "no request body" and is distinct from an empty body. -->
+  <Match>
+    <Class name="africa.paypetal.Requester"/>
+    <Method name="encode"/>
+    <Bug pattern="PZLA_PREFER_ZERO_LENGTH_ARRAYS"/>
+  </Match>
+  <!-- headers and raw are deliberately not serialised (raw may be large; neither is needed to rethrow);
+       the getters return an empty map and null after deserialisation. -->
+  <Match>
+    <Class name="africa.paypetal.exception.PayPetalException"/>
+    <Bug pattern="SE_TRANSIENT_FIELD_NOT_RESTORED"/>
+  </Match>
+</FindBugsFilter>

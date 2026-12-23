@@ -1,0 +1,77 @@
+{
+  "name": "money/response-amounts-are-exact-decimals",
+  "description": "Response numbers are decoded without float rounding: 12345678901234567.89 stays exact. metadata sent as a JSON string is normalised to an object.",
+  "steps": [
+    {
+      "call": "transactions.retrieve",
+      "args": [
+        "order-ref-000000009"
+      ],
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/api/auth/login",
+            "body": {
+              "base64Hashed": "c2tfdGVzdF9maXh0dXJlX3NlY3JldF9kb19ub3RfdXNlXzAwMDE6YXBwX3Rlc3RfZml4dHVyZV8wMDAx"
+            },
+            "headersAbsent": [
+              "authorization"
+            ]
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "status": "success",
+              "responseCode": "00",
+              "message": "Successful",
+              "responseData": {
+                "accessToken": "tok_fixture_1",
+                "expireAt": "2027-01-11T10:00:00.000+00:00"
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/api/v1/transaction/order-ref-000000009",
+            "headers": {
+              "authorization": "Bearer tok_fixture_1"
+            }
+          },
+          "response": {
+            "status": 200,
+            "rawBody": "{\"status\":\"success\",\"responseCode\":\"00\",\"message\":\"ok\",\"responseData\":{\"transactionId\":\"TXNFIXTURE0009\",\"reference\":\"order-ref-000000009\",\"currency\":\"NGN\",\"amount\":12345678901234567.89,\"fee\":0.10,\"otherFee\":null,\"totalAmount\":1E2,\"status\":\"SUCCESS\",\"metadata\":\"{\\\"orderId\\\":\\\"9\\\",\\\"qty\\\":3}\",\"createdAt\":\"2027-01-04T10:00:00.000+00:00\"}}"
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "amount": {
+            "$decimal": "12345678901234567.89"
+          },
+          "fee": {
+            "$decimal": "0.10"
+          },
+          "totalAmount": {
+            "$decimal": "100"
+          },
+          "otherFee": null,
+          "metadata": {
+            "orderId": "9",
+            "qty": {
+              "$decimal": "3"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "config": {
+    "environment": "sandbox",
+    "appId": "app_test_fixture_0001",
+    "secretKey": "sk_test_fixture_secret_do_not_use_0001",
+    "now": "2027-01-04T10:00:00.000Z"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "name": "money/currency-usd-rejected",
+  "description": "Only NGN is supported by the SDK.",
+  "steps": [
+    {
+      "call": "payments.create",
+      "args": [
+        {
+          "amount": "2500",
+          "description": "Order 1",
+          "redirectUrl": "https://shop.example.com/return",
+          "currency": "USD",
+          "reference": "order-ref-000000011"
+        }
+      ],
+      "exchanges": [],
+      "expect": {
+        "error": {
+          "class": "ValidationError",
+          "param": "currency"
+        }
+      }
+    }
+  ],
+  "config": {
+    "environment": "sandbox",
+    "appId": "app_test_fixture_0001",
+    "secretKey": "sk_test_fixture_secret_do_not_use_0001",
+    "now": "2027-01-04T10:00:00.000Z"
+  }
+}

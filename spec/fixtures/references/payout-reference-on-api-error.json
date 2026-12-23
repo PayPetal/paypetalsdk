@@ -1,0 +1,83 @@
+{
+  "name": "references/payout-reference-on-api-error",
+  "description": "API errors from a create also carry the reference.",
+  "steps": [
+    {
+      "call": "payouts.create",
+      "args": [
+        {
+          "sourceId": "pw-fixture-0001",
+          "amount": "15000",
+          "bankCode": "000013",
+          "accountNumber": "0123456789",
+          "reference": "order-payout-0002"
+        }
+      ],
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/api/auth/login",
+            "body": {
+              "base64Hashed": "c2tfdGVzdF9maXh0dXJlX3NlY3JldF9kb19ub3RfdXNlXzAwMDE6YXBwX3Rlc3RfZml4dHVyZV8wMDAx"
+            },
+            "headersAbsent": [
+              "authorization"
+            ]
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "status": "success",
+              "responseCode": "00",
+              "message": "Successful",
+              "responseData": {
+                "accessToken": "tok_fixture_1",
+                "expireAt": "2027-01-11T10:00:00.000+00:00"
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/api/v1/payouts",
+            "headers": {
+              "authorization": "Bearer tok_fixture_1"
+            },
+            "bodyContains": {
+              "reference": "order-payout-0002"
+            }
+          },
+          "response": {
+            "status": 400,
+            "body": {
+              "status": "error",
+              "responseCode": "400",
+              "message": "Request failed.",
+              "responseData": {
+                "type": "payment_error",
+                "code": "insufficient_balance",
+                "message": "Request failed.",
+                "param": null
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "error": {
+          "class": "PaymentError",
+          "reference": "order-payout-0002",
+          "outcomeUnknown": false
+        }
+      }
+    }
+  ],
+  "config": {
+    "environment": "sandbox",
+    "appId": "app_test_fixture_0001",
+    "secretKey": "sk_test_fixture_secret_do_not_use_0001",
+    "now": "2027-01-04T10:00:00.000Z"
+  }
+}

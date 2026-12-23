@@ -1,0 +1,10 @@
+# Keep the Packagist dist archive to the library: no tests, fixtures, tooling or CI.
+/.github            export-ignore
+/tests              export-ignore
+/scripts            export-ignore
+/.gitattributes     export-ignore
+/.gitignore         export-ignore
+/.gitleaks.toml     export-ignore
+/phpstan.neon       export-ignore
+/phpunit.xml.dist   export-ignore
+/RELEASING.md       export-ignore

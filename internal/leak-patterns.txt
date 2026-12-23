@@ -1,0 +1,14 @@
+# Internal names that must never appear in a published package or public repo.
+# One Go regular expression per line; blank lines and lines starting with # are ignored.
+# Kept here (internal, unpublished) so the public repos never list them. CI gets the same lines
+# from the PAYPETAL_LEAK_PATTERNS secret.
+(?i)PaypetaApi
+com/paypetal/
+com\.paypetal\.
+MISMATCHES
+QUESTIONS\.md
+TrustCoreHandler|TrustVaultHandler|PayoutHandler|DeveloperHandler|CollectHandler
+(?i)RabbitMQ
+\binternal/(DESIGN|README)
+\bbnpl\b
+\b(DESIGN|QUESTIONS|MISMATCHES)\.md\b

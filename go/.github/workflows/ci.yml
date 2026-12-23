@@ -1,0 +1,81 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ["1.23", "1.24", "stable"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go }}
+      - run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+      - run: go vet ./...
+      # Unit, shared fixtures, real-HTTP and example tests, with the race detector. Live tests skip
+      # themselves without sandbox credentials.
+      - run: go test -race -count=1 ./...
+      - run: go run scripts/syncfixtures.go --check
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - run: go install honnef.co/go/tools/cmd/staticcheck@latest
+      - run: ~/go/bin/staticcheck ./...
+      - run: go install golang.org/x/vuln/cmd/govulncheck@latest
+      - run: ~/go/bin/govulncheck ./...
+
+  leak-check:
+    # The internal-name patterns are not in this repository; they come from a secret.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      # Skipped when the secret is unavailable (pull requests from forks); the release always requires it.
+      - name: Leak check
+        env:
+          PAYPETAL_LEAK_PATTERNS: ${{ secrets.PAYPETAL_LEAK_PATTERNS }}
+        run: |
+          if [ -z "$PAYPETAL_LEAK_PATTERNS" ]; then echo "PAYPETAL_LEAK_PATTERNS is not available; skipping."; exit 0; fi
+          go run scripts/leakcheck.go
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  live-sandbox:
+    # Optional: runs only when sandbox credentials are configured. Never uses production.
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - run: go test -count=1 -run TestLive -v ./
+        env:
+          PAYPETAL_SANDBOX_APP_ID: ${{ secrets.PAYPETAL_SANDBOX_APP_ID }}
+          PAYPETAL_SANDBOX_SECRET_KEY: ${{ secrets.PAYPETAL_SANDBOX_SECRET_KEY }}

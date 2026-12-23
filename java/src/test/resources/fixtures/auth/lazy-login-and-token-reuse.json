@@ -1,0 +1,114 @@
+{
+  "name": "auth/lazy-login-and-token-reuse",
+  "description": "No network call at construction. First call logs in with base64(secret:appId) and no Authorization header; later calls reuse the token.",
+  "steps": [
+    {
+      "call": "customers.retrieve",
+      "args": [
+        "cust_a1b2c3d4e5f6g7"
+      ],
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/api/auth/login",
+            "body": {
+              "base64Hashed": "c2tfdGVzdF9maXh0dXJlX3NlY3JldF9kb19ub3RfdXNlXzAwMDE6YXBwX3Rlc3RfZml4dHVyZV8wMDAx"
+            },
+            "headersAbsent": [
+              "authorization"
+            ]
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "status": "success",
+              "responseCode": "00",
+              "message": "Successful",
+              "responseData": {
+                "accessToken": "tok_fixture_1",
+                "expireAt": "2027-01-11T10:00:00.000+00:00"
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/api/v1/customer/cust_a1b2c3d4e5f6g7",
+            "headers": {
+              "authorization": "Bearer tok_fixture_1"
+            }
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "status": "success",
+              "responseCode": "00",
+              "message": "Successful",
+              "responseData": {
+                "customerId": "cust_a1b2c3d4e5f6g7",
+                "fullname": "Ada Testcustomer",
+                "email": "ada@example.com",
+                "phoneNumber": "+2348000000001",
+                "createdAt": "2027-01-01T09:00:00.000+00:00"
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "customerId": "cust_a1b2c3d4e5f6g7",
+          "fullname": "Ada Testcustomer",
+          "email": "ada@example.com",
+          "phoneNumber": "+2348000000001",
+          "createdAt": "2027-01-01T09:00:00.000+00:00"
+        }
+      }
+    },
+    {
+      "call": "customers.retrieve",
+      "args": [
+        "cust_a1b2c3d4e5f6g7"
+      ],
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/api/v1/customer/cust_a1b2c3d4e5f6g7",
+            "headers": {
+              "authorization": "Bearer tok_fixture_1"
+            }
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "status": "success",
+              "responseCode": "00",
+              "message": "Successful",
+              "responseData": {
+                "customerId": "cust_a1b2c3d4e5f6g7",
+                "fullname": "Ada Testcustomer",
+                "email": "ada@example.com",
+                "phoneNumber": "+2348000000001",
+                "createdAt": "2027-01-01T09:00:00.000+00:00"
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "customerId": "cust_a1b2c3d4e5f6g7"
+        }
+      }
+    }
+  ],
+  "config": {
+    "environment": "sandbox",
+    "appId": "app_test_fixture_0001",
+    "secretKey": "sk_test_fixture_secret_do_not_use_0001",
+    "now": "2027-01-04T10:00:00.000Z"
+  }
+}

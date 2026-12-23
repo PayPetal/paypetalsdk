@@ -1,0 +1,72 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "paypetal"
+version = "0.1.0"
+description = "Official PayPetal server-side SDK for Python: payments, collections, payouts, TrustCore and TrustVault escrow, and webhooks."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "PayPetal" }]
+keywords = ["paypetal", "payments", "nigeria", "naira", "escrow", "payouts", "webhooks"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Typing :: Typed",
+]
+# httpx: one HTTP client for both the sync and async APIs, with timeouts and proxy support.
+dependencies = ["httpx>=0.27,<1"]
+
+[project.urls]
+Documentation = "https://paypetal.readme.io"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "mypy>=1.11", "pyright>=1.1.380", "ruff>=0.6", "pip-audit>=2.7", "build>=1.2"]
+examples = ["fastapi>=0.115", "flask>=3", "django>=5", "django-stubs>=5"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/paypetal"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src/paypetal", "/README.md", "/CHANGELOG.md", "/LICENSE", "/SECURITY.md", "/pyproject.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+files = ["src"]
+
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
+include = ["src", "examples"]
+strict = ["examples"]
+pythonVersion = "3.11"
+typeCheckingMode = "standard"
+
+[tool.ruff]
+line-length = 135
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "T20", "SIM", "RUF"]
+ignore = ["S101", "S311"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "T20", "E501"]
+"examples/**" = ["T20"]
+"scripts/**" = ["T20", "S"]
+"src/paypetal/resources/_async.py" = ["I001"]  # generated

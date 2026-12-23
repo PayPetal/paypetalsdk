@@ -1,0 +1,103 @@
+# Publishes to PyPI with trusted publishing (OIDC, no token); PyPI attestations are generated automatically.
+#
+# Run it from the Actions tab ("Run workflow") on main, with the version from pyproject.toml. The build
+# job tests and builds; the publish job waits for approval on the "pypi" environment, uploads the tested
+# files, then tags that exact commit and creates the GitHub release. See RELEASING.md.
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, exactly as in pyproject.toml (e.g. 0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Check the version, the changelog and that it is not released yet
+        run: |
+          scripts/check-version.sh "$VERSION"
+          scripts/release-notes.sh "$VERSION" > release-notes.md
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null; then
+            echo "tag v$VERSION already exists" >&2; exit 1
+          fi
+      - run: python -m pip install -e ".[dev,examples]" twine
+      - run: ruff check .
+      - run: mypy
+      - run: mypy --strict examples
+      - run: pyright
+      - run: python scripts/gen_async.py --check
+      - run: python scripts/sync_fixtures.py --check
+      - run: pytest -q
+      - run: pip-audit .
+      - name: Build and check
+        run: |
+          python -m build
+          python scripts/check_internal_leaks.py
+          twine check --strict dist/*
+          ls dist
+          test -f "dist/paypetal-$VERSION.tar.gz"
+          test -f "dist/paypetal-$VERSION-py3-none-any.whl"
+        env:
+          PAYPETAL_LEAK_PATTERNS: ${{ secrets.PAYPETAL_LEAK_PATTERNS }}   # required: the leak check fails without it
+      - name: Install the wheel in a clean venv
+        run: |
+          python -m venv /tmp/clean
+          /tmp/clean/bin/pip install dist/*.whl
+          test "$(/tmp/clean/bin/python -c 'import paypetal; print(paypetal.__version__)')" = "$VERSION"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: |
+            dist/
+            release-notes.md
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/paypetal/${{ inputs.version }}/
+    permissions:
+      contents: write        # tag and GitHub release
+      id-token: write        # PyPI trusted publishing
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist/
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
+      - name: Tag the released commit and create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pre=""
+          case "$VERSION" in *a*|*b*|*rc*) pre="--prerelease";; esac
+          gh release create "v$VERSION" dist/* --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "v$VERSION" --notes-file release-notes.md $pre

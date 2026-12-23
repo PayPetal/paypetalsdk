@@ -1,0 +1,138 @@
+{
+  "name": "references/collection-generated-reference",
+  "description": "collections.create pins a reference and retries 5xx.",
+  "steps": [
+    {
+      "call": "collections.create",
+      "args": [
+        {
+          "amount": "5000",
+          "description": "Invoice 7"
+        }
+      ],
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/api/auth/login",
+            "body": {
+              "base64Hashed": "c2tfdGVzdF9maXh0dXJlX3NlY3JldF9kb19ub3RfdXNlXzAwMDE6YXBwX3Rlc3RfZml4dHVyZV8wMDAx"
+            },
+            "headersAbsent": [
+              "authorization"
+            ]
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "status": "success",
+              "responseCode": "00",
+              "message": "Successful",
+              "responseData": {
+                "accessToken": "tok_fixture_1",
+                "expireAt": "2027-01-11T10:00:00.000+00:00"
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/api/v1/collect/initiate",
+            "body": {
+              "amount": "5000",
+              "currency": "NGN",
+              "description": "Invoice 7",
+              "reference": "$capture:ref"
+            },
+            "headers": {
+              "authorization": "Bearer tok_fixture_1"
+            }
+          },
+          "response": {
+            "status": 500,
+            "body": {
+              "status": "error",
+              "responseCode": "500",
+              "message": "Request failed.",
+              "responseData": {
+                "type": "server_error",
+                "code": "internal_error",
+                "message": "Request failed.",
+                "param": null
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/api/v1/collect/initiate",
+            "body": {
+              "amount": "5000",
+              "currency": "NGN",
+              "description": "Invoice 7",
+              "reference": "$same:ref"
+            },
+            "headers": {
+              "authorization": "Bearer tok_fixture_1"
+            }
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "status": "success",
+              "responseCode": "00",
+              "message": "Successful",
+              "responseData": {
+                "account": {
+                  "destinationAccountId": null,
+                  "destination": false,
+                  "account": {
+                    "reference": "x",
+                    "currency": "NGN",
+                    "amount": 5000,
+                    "description": "Invoice 7",
+                    "accountName": "PAYPETAL/TEST",
+                    "accountNumber": "9100000001",
+                    "bank": "Test Bank"
+                  }
+                },
+                "data": {
+                  "transactionId": "TXNFIXTURE0003",
+                  "reference": "x",
+                  "currency": "NGN",
+                  "amount": 5000,
+                  "fee": 0,
+                  "totalAmount": 5000,
+                  "status": "PENDING",
+                  "description": "Invoice 7",
+                  "metadata": null
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "reference": "$same:ref",
+          "account": {
+            "account": {
+              "accountNumber": "9100000001"
+            }
+          }
+        },
+        "captured": {
+          "ref": "$ref"
+        }
+      }
+    }
+  ],
+  "config": {
+    "environment": "sandbox",
+    "appId": "app_test_fixture_0001",
+    "secretKey": "sk_test_fixture_secret_do_not_use_0001",
+    "now": "2027-01-04T10:00:00.000Z"
+  }
+}

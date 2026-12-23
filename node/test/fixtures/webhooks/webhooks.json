@@ -1,0 +1,432 @@
+{
+  "name": "webhooks/webhooks",
+  "kind": "webhook",
+  "description": "Signature verification, parsing and dedupe keys. Signatures are lowercase hex HMAC-SHA256 of the raw body.",
+  "cases": [
+    {
+      "name": "valid payment.completed",
+      "rawBody": "{\"timestamp\":\"2027-01-04T10:05:00.123Z\",\"event\":\"payment.completed\",\"businessId\":\"biz_fixture\",\"reference\":\"order-ref-000000001\",\"transactionId\":\"TXNFIXTURE0001\",\"currency\":\"NGN\",\"amount\":2500,\"fee\":37.5,\"merchantCharge\":0,\"totalAmount\":2537.5,\"status\":\"SUCCESS\",\"paymentMethod\":\"TRANSFER\",\"operationType\":\"PAYMENT\",\"description\":\"Order 1\",\"payer\":\"Ada\",\"redirectUrl\":\"https://shop.example.com/return\",\"metadata\":{\"orderId\":\"1\"},\"createdAt\":\"2027-01-04T10:00:00.000+00:00\"}",
+      "signature": "d391a95658d2d9e894a2fddec6bd5715aed20f73b7bff2778f5326a2d3b7af39",
+      "secrets": [
+        "sk_test_fixture_secret_do_not_use_0001"
+      ],
+      "expect": {
+        "type": "payment.completed",
+        "dedupeKey": "payment.completed:order-ref-000000001",
+        "data": {
+          "event": "payment.completed",
+          "reference": "order-ref-000000001"
+        }
+      }
+    },
+    {
+      "name": "valid trustcore.payment.paid",
+      "rawBody": "{\"timestamp\":\"2027-01-04T10:05:00.123Z\",\"event\":\"trustcore.payment.paid\",\"reference\":\"tc-fixture-reference-01\",\"transactionId\":\"TXNFIXTURE0002\",\"currency\":\"NGN\",\"amount\":50000,\"status\":\"ONGOING\",\"paymentType\":\"TRUSTCORE\",\"initiator\":{\"customerId\":\"cust_a1b2c3d4e5f6g7\",\"fullname\":\"Ada Testcustomer\",\"email\":\"ada@example.com\",\"phoneNumber\":\"+2348000000001\",\"createdAt\":\"2027-01-01T09:00:00.000+00:00\"},\"counterparty\":{\"customerId\":\"cust_h8i9j0k1l2m3n4\",\"fullname\":\"Bola Testcounterparty\",\"email\":\"bola@example.com\",\"phoneNumber\":\"+2348000000002\",\"createdAt\":\"2027-01-01T09:00:00.000+00:00\"},\"metadata\":\"{\\\"cart\\\":\\\"42\\\"}\",\"hasMilestones\":true,\"milestones\":[{\"milestoneId\":\"ms_fixture_1\",\"sequence\":1,\"description\":\"Half\",\"amount\":25000,\"status\":\"PENDING\"}]}",
+      "signature": "d810c92c8aed67da9776611c2445ea3f2f615f3a62878f44aa159d08068351fc",
+      "secrets": [
+        "sk_test_fixture_secret_do_not_use_0001"
+      ],
+      "expect": {
+        "type": "trustcore.payment.paid",
+        "dedupeKey": "trustcore.payment.paid:tc-fixture-reference-01",
+        "data": {
+          "event": "trustcore.payment.paid",
+          "reference": "tc-fixture-reference-01",
+          "metadata": {
+            "cart": "42"
+          }
+        }
+      }
+    },
+    {
+      "name": "valid trustcore.payment.completed",
+      "rawBody": "{\"timestamp\":\"2027-01-04T10:05:00.123Z\",\"event\":\"trustcore.payment.completed\",\"reference\":\"tc-fixture-reference-01\",\"transactionId\":\"TXNFIXTURE0002\",\"currency\":\"NGN\",\"amount\":50000,\"status\":\"COMPLETED\",\"initiator\":{\"customerId\":\"cust_a1b2c3d4e5f6g7\",\"fullname\":\"Ada Testcustomer\",\"email\":\"ada@example.com\",\"phoneNumber\":\"+2348000000001\",\"createdAt\":\"2027-01-01T09:00:00.000+00:00\"},\"counterparty\":{\"customerId\":\"cust_h8i9j0k1l2m3n4\",\"fullname\":\"Bola Testcounterparty\",\"email\":\"bola@example.com\",\"phoneNumber\":\"+2348000000002\",\"createdAt\":\"2027-01-01T09:00:00.000+00:00\"},\"metadata\":null}",
+      "signature": "9f4fb1398929ad46039efc5dd9f31cbb7f9961d10ee67491deb242dba8cf0752",
+      "secrets": [
+        "sk_test_fixture_secret_do_not_use_0001"
+      ],
+      "expect": {
+        "type": "trustcore.payment.completed",
+        "dedupeKey": "trustcore.payment.completed:tc-fixture-reference-01",
+        "data": {
+          "event": "trustcore.payment.completed",
+          "reference": "tc-fixture-reference-01"
+        }
+      }
+    },
+    {
+      "name": "valid trustcore.payment.refund",
+      "rawBody": "{\"timestamp\":\"2027-01-04T10:05:00.123Z\",\"event\":\"trustcore.payment.refund\",\"reference\":\"tc-fixture-reference-01\",\"transactionId\":\"TXNFIXTURE0002\",\"currency\":\"NGN\",\"amount\":50000,\"status\":\"REFUNDED\",\"refundAmount\":50000,\"merchantChargeRefunded\":0}",
+      "signature": "32637a0f2c8ec8f66c5c23aeba676b30ed6d754ca3e03d0294a33b0b89ceee74",
+      "secrets": [
+        "sk_test_fixture_secret_do_not_use_0001"
+      ],
+      "expect": {
+        "type": "trustcore.payment.refund",
+        "dedupeKey": "trustcore.payment.refund:tc-fixture-reference-01",
+        "data": {
+          "event": "trustcore.payment.refund",
+          "reference": "tc-fixture-reference-01"
+        }
+      }
+    },
+    {
+      "name": "valid trustcore.milestone.released",
+      "rawBody": "{\"timestamp\":\"2027-01-04T10:05:00.123Z\",\"event\":\"trustcore.milestone.released\",\"reference\":\"tc-fixture-reference-01\",\"transactionId\":\"TXNFIXTURE0002\",\"amount\":50000,\"status\":\"COMPLETED\",\"agreementStatus\":\"ONGOING\",\"milestoneId\":\"ms_fixture_1\",\"milestoneDescription\":\"Half\",\"milestoneAmount\":25000,\"milestoneSequence\":1}",
+      "signature": "4346a1560abaf61e5789ae8bdf9f1a8f294b91ae2b16a12af5c04686ce30dce1",
+      "secrets": [
+        "sk_test_fixture_secret_do_not_use_0001"
+      ],
+      "expect": {
+        "type": "trustcore.milestone.released",
+        "dedupeKey": "trustcore.milestone.released:tc-fixture-reference-01:ms_fixture_1",
+        "data": {
+          "event": "trustcore.milestone.released",
+          "reference": "tc-fixture-reference-01"
+        }
+      }
+    },
+    {
+      "name": "valid trustcore.milestone.failed",
+      "rawBody": "{\"timestamp\":\"2027-01-04T10:05:00.123Z\",\"event\":\"trustcore.milestone.failed\",\"reference\":\"tc-fixture-reference-01\",\"transactionId\":\"TXNFIXTURE0002\",\"amount\":50000,\"status\":\"FAILED\",\"agreementStatus\":\"ONGOING\",\"milestoneId\":\"ms_fixture_1\",\"milestoneAmount\":25000,\"milestoneSequence\":1,\"failureReason\":\"Bank rejected\"}",
+      "signature": "93e3e5955b80a1d0406e52a3726f9e866e2cd8432ba15a8eb4d113aae6b38d3e",
+      "secrets": [
+        "sk_test_fixture_secret_do_not_use_0001"
+      ],
+      "expect": {
+        "type": "trustcore.milestone.failed",
+        "dedupeKey": "trustcore.milestone.failed:tc-fixture-reference-01:ms_fixture_1:2027-01-04T10:05:00.123Z",
+        "data": {
+          "event": "trustcore.milestone.failed",
+          "reference": "tc-fixture-reference-01"
+        }
+      }
+    },
+    {
+      "name": "valid trustvault.milestone.released",
+      "rawBody": "{\"timestamp\":\"2027-01-04T10:05:00.123Z\",\"event\":\"trustvault.milestone.released\",\"reference\":\"TVFIXTURE0001\",\"idempotencyKey\":\"tv-fixture-key-0001\",\"type\":\"MILESTONE\",\"currency\":\"NGN\",\"amount\":20000,\"releasedNow\":8000,\"releasedAmount\":8000,\"remainingAmount\":12000,\"agreementStatus\":\"PAID\",\"customerId\":\"cust_a1b2c3d4e5f6g7\",\"metadata\":null,\"releasedAt\":\"2027-01-04T10:05:00.123Z\",\"milestone\":{\"milestoneId\":\"ms_fixture_2\",\"description\":\"Start\",\"milestoneType\":\"percentage\",\"value\":40,\"amount\":8000,\"status\":\"COMPLETED\"}}",
+      "signature": "f84d572836eb73211b55c8b88d8d0ff099782a15c548ae53ac464fc42e6b2e06",
+      "secrets": [
+        "sk_test_fixture_secret_do_not_use_0001"
+      ],
+      "expect": {
+        "type": "trustvault.milestone.released",
+        "dedupeKey": "trustvault.milestone.released:TVFIXTURE0001:ms_fixture_2",
+        "data": {
+          "event": "trustvault.milestone.released",
+          "reference": "TVFIXTURE0001"
+        }
+      }
+    },
+    {
+      "name": "valid trustvault.payment.completed",
+      "rawBody": "{\"timestamp\":\"2027-01-04T10:05:00.123Z\",\"event\":\"trustvault.payment.completed\",\"reference\":\"TVFIXTURE0001\",\"idempotencyKey\":\"tv-fixture-key-0001\",\"type\":\"ONETIME\",\"currency\":\"NGN\",\"amount\":20000,\"releasedNow\":20000,\"releasedAmount\":20000,\"remainingAmount\":0,\"agreementStatus\":\"COMPLETED\",\"customerId\":\"cust_a1b2c3d4e5f6g7\",\"metadata\":null,\"releasedAt\":\"2027-01-04T10:05:00.123Z\",\"milestones\":[]}",
+      "signature": "4569721b0183be007eac98204252044fa69ad73aff5a1f89546d8b2b7f860df5",
+      "secrets": [
+        "sk_test_fixture_secret_do_not_use_0001"
+      ],
+      "expect": {
+        "type": "trustvault.payment.completed",
+        "dedupeKey": "trustvault.payment.completed:TVFIXTURE0001",
+        "data": {
+          "event": "trustvault.payment.completed",
+          "reference": "TVFIXTURE0001"
+        }
+      }
+    },
+    {
+      "name": "valid payout.successful",
+      "rawBody": "{\"timestamp\":\"2027-01-04T10:05:00.123Z\",\"event\":\"payout.successful\",\"businessId\":\"biz_fixture\",\"id\":\"po_fixture_0001\",\"reference\":\"order-payout-0001\",\"status\":\"SUCCESSFUL\",\"sourceType\":\"PAYOUT_WALLET\",\"sourceId\":\"pw-fixture-0001\",\"amount\":15000,\"fee\":50,\"stampDuty\":0,\"totalDebit\":15050,\"currency\":\"NGN\",\"destination\":{\"bankCode\":\"000013\",\"bankName\":\"Test Bank\",\"accountNumber\":\"0123456789\",\"accountName\":\"ADA TESTCUSTOMER\"},\"description\":\"Vendor payout\",\"authorizationRequired\":true,\"refunded\":false,\"failureCode\":null,\"failureReason\":null,\"createdAt\":\"2027-01-04T10:00:00Z\",\"authorizedAt\":\"2027-01-04T10:05:00.123Z\",\"completedAt\":\"2027-01-04T10:05:00.123Z\"}",
+      "signature": "93cec6bc145f46c03fec9456fbc8e8134e67d9620c715c4f4417ba92ccfd7757",
+      "secrets": [
+        "sk_test_fixture_secret_do_not_use_0001"
+      ],
+      "expect": {
+        "type": "payout.successful",
+        "dedupeKey": "payout.successful:order-payout-0001",
+        "data": {
+          "event": "payout.successful",
+          "reference": "order-payout-0001"
+        }
+      }
+    },
+    {
+      "name": "valid payout.failed",
+      "rawBody": "{\"timestamp\":\"2027-01-04T10:05:00.123Z\",\"event\":\"payout.failed\",\"businessId\":\"biz_fixture\",\"id\":\"po_fixture_0001\",\"reference\":\"order-payout-0001\",\"status\":\"FAILED\",\"sourceType\":\"PAYOUT_WALLET\",\"sourceId\":\"pw-fixture-0001\",\"amount\":15000,\"fee\":50,\"stampDuty\":0,\"totalDebit\":15050,\"currency\":\"NGN\",\"destination\":{\"bankCode\":\"000013\",\"bankName\":\"Test Bank\",\"accountNumber\":\"0123456789\",\"accountName\":\"ADA TESTCUSTOMER\"},\"description\":\"Vendor payout\",\"authorizationRequired\":true,\"refunded\":true,\"failureCode\":\"bank_transfer_failed\",\"failureReason\":\"Beneficiary bank unavailable\",\"createdAt\":\"2027-01-04T10:00:00Z\",\"authorizedAt\":\"2027-01-04T10:05:00.123Z\",\"completedAt\":\"2027-01-04T10:05:00.123Z\"}",
+      "signature": "004cac7fbbe5533ddbcc4034611b72190d7534ae8a6178b9a3fb599bc80536b2",
+      "secrets": [
+        "sk_test_fixture_secret_do_not_use_0001"
+      ],
+      "expect": {
+        "type": "payout.failed",
+        "dedupeKey": "payout.failed:order-payout-0001:2027-01-04T10:05:00.123Z",
+        "data": {
+          "event": "payout.failed",
+          "reference": "order-payout-0001",
+          "failureCode": "bank_transfer_failed",
+          "amount": {
+            "$decimal": "15000"
+          }
+        }
+      }
+    },
+    {
+      "name": "tampered body",
+      "rawBody": "{\"timestamp\":\"2027-01-04T10:05:00.123Z\",\"event\":\"payout.successful\",\"businessId\":\"biz_fixture\",\"id\":\"po_fixture_0001\",\"reference\":\"order-payout-0001\",\"status\":\"SUCCESSFUL\",\"sourceType\":\"PAYOUT_WALLET\",\"sourceId\":\"pw-fixture-0001\",\"amount\":150000,\"fee\":50,\"stampDuty\":0,\"totalDebit\":15050,\"currency\":\"NGN\",\"destination\":{\"bankCode\":\"000013\",\"bankName\":\"Test Bank\",\"accountNumber\":\"0123456789\",\"accountName\":\"ADA TESTCUSTOMER\"},\"description\":\"Vendor payout\",\"authorizationRequired\":true,\"refunded\":false,\"failureCode\":null,\"failureReason\":null,\"createdAt\":\"2027-01-04T10:00:00Z\",\"authorizedAt\":\"2027-01-04T10:05:00.123Z\",\"completedAt\":\"2027-01-04T10:05:00.123Z\"}",
+      "signature": "93cec6bc145f46c03fec9456fbc8e8134e67d9620c715c4f4417ba92ccfd7757",
+      "secrets": [
+        "sk_test_fixture_secret_do_not_use_0001"
+      ],
+      "expect": {
+        "error": {
+          "class": "SignatureVerificationError",
+          "code": "signature_mismatch"
+        },
+        "verifySignature": false
+      }
+    },
+    {
+      "name": "wrong key",
+      "rawBody": "{\"timestamp\":\"2027-01-04T10:05:00.123Z\",\"event\":\"payout.successful\",\"businessId\":\"biz_fixture\",\"id\":\"po_fixture_0001\",\"reference\":\"order-payout-0001\",\"status\":\"SUCCESSFUL\",\"sourceType\":\"PAYOUT_WALLET\",\"sourceId\":\"pw-fixture-0001\",\"amount\":15000,\"fee\":50,\"stampDuty\":0,\"totalDebit\":15050,\"currency\":\"NGN\",\"destination\":{\"bankCode\":\"000013\",\"bankName\":\"Test Bank\",\"accountNumber\":\"0123456789\",\"accountName\":\"ADA TESTCUSTOMER\"},\"description\":\"Vendor payout\",\"authorizationRequired\":true,\"refunded\":false,\"failureCode\":null,\"failureReason\":null,\"createdAt\":\"2027-01-04T10:00:00Z\",\"authorizedAt\":\"2027-01-04T10:05:00.123Z\",\"completedAt\":\"2027-01-04T10:05:00.123Z\"}",
+      "signature": "adf18c1ce612ccffdf542d9e67d4f5414447da01f1e4c103cf782f85b761a691",
+      "secrets": [
+        "sk_test_fixture_secret_do_not_use_0001"
+      ],
+      "expect": {
+        "error": {
+          "class": "SignatureVerificationError",
+          "code": "signature_mismatch"
+        },
+        "verifySignature": false
+      }
+    },
+    {
+      "name": "rotated keys: signed with the old key",
+      "rawBody": "{\"timestamp\":\"2027-01-04T10:05:00.123Z\",\"event\":\"payout.successful\",\"businessId\":\"biz_fixture\",\"id\":\"po_fixture_0001\",\"reference\":\"order-payout-0001\",\"status\":\"SUCCESSFUL\",\"sourceType\":\"PAYOUT_WALLET\",\"sourceId\":\"pw-fixture-0001\",\"amount\":15000,\"fee\":50,\"stampDuty\":0,\"totalDebit\":15050,\"currency\":\"NGN\",\"destination\":{\"bankCode\":\"000013\",\"bankName\":\"Test Bank\",\"accountNumber\":\"0123456789\",\"accountName\":\"ADA TESTCUSTOMER\"},\"description\":\"Vendor payout\",\"authorizationRequired\":true,\"refunded\":false,\"failureCode\":null,\"failureReason\":null,\"createdAt\":\"2027-01-04T10:00:00Z\",\"authorizedAt\":\"2027-01-04T10:05:00.123Z\",\"completedAt\":\"2027-01-04T10:05:00.123Z\"}",
+      "signature": "c41097edfb767d757b4847558ff5db0935d97c73daa8ad2c8ea25deadb8765b9",
+      "secrets": [
+        "sk_test_fixture_secret_do_not_use_0001",
+        "sk_test_fixture_secret_previous_0000"
+      ],
+      "expect": {
+        "type": "payout.successful",
+        "verifySignature": true
+      }
+    },
+    {
+      "name": "rotated keys: signed with the new key",
+      "rawBody": "{\"timestamp\":\"2027-01-04T10:05:00.123Z\",\"event\":\"payout.successful\",\"businessId\":\"biz_fixture\",\"id\":\"po_fixture_0001\",\"reference\":\"order-payout-0001\",\"status\":\"SUCCESSFUL\",\"sourceType\":\"PAYOUT_WALLET\",\"sourceId\":\"pw-fixture-0001\",\"amount\":15000,\"fee\":50,\"stampDuty\":0,\"totalDebit\":15050,\"currency\":\"NGN\",\"destination\":{\"bankCode\":\"000013\",\"bankName\":\"Test Bank\",\"accountNumber\":\"0123456789\",\"accountName\":\"ADA TESTCUSTOMER\"},\"description\":\"Vendor payout\",\"authorizationRequired\":true,\"refunded\":false,\"failureCode\":null,\"failureReason\":null,\"createdAt\":\"2027-01-04T10:00:00Z\",\"authorizedAt\":\"2027-01-04T10:05:00.123Z\",\"completedAt\":\"2027-01-04T10:05:00.123Z\"}",
+      "signature": "93cec6bc145f46c03fec9456fbc8e8134e67d9620c715c4f4417ba92ccfd7757",
+      "secrets": [
+        "sk_test_fixture_secret_previous_0000",
+        "sk_test_fixture_secret_do_not_use_0001"
+      ],
+      "expect": {
+        "type": "payout.successful",
+        "verifySignature": true
+      }
+    },
+    {
+      "name": "rotated keys: the first secret matches",
+      "rawBody": "{\"timestamp\":\"2027-01-04T10:05:00.123Z\",\"event\":\"payout.successful\",\"businessId\":\"biz_fixture\",\"id\":\"po_fixture_0001\",\"reference\":\"order-payout-0001\",\"status\":\"SUCCESSFUL\",\"sourceType\":\"PAYOUT_WALLET\",\"sourceId\":\"pw-fixture-0001\",\"amount\":15000,\"fee\":50,\"stampDuty\":0,\"totalDebit\":15050,\"currency\":\"NGN\",\"destination\":{\"bankCode\":\"000013\",\"bankName\":\"Test Bank\",\"accountNumber\":\"0123456789\",\"accountName\":\"ADA TESTCUSTOMER\"},\"description\":\"Vendor payout\",\"authorizationRequired\":true,\"refunded\":false,\"failureCode\":null,\"failureReason\":null,\"createdAt\":\"2027-01-04T10:00:00Z\",\"authorizedAt\":\"2027-01-04T10:05:00.123Z\",\"completedAt\":\"2027-01-04T10:05:00.123Z\"}",
+      "signature": "93cec6bc145f46c03fec9456fbc8e8134e67d9620c715c4f4417ba92ccfd7757",
+      "secrets": [
+        "sk_test_fixture_secret_do_not_use_0001",
+        "sk_test_fixture_secret_previous_0000"
+      ],
+      "expect": {
+        "type": "payout.successful",
+        "verifySignature": true
+      }
+    },
+    {
+      "name": "uppercase hex accepted",
+      "rawBody": "{\"timestamp\":\"2027-01-04T10:05:00.123Z\",\"event\":\"payout.successful\",\"businessId\":\"biz_fixture\",\"id\":\"po_fixture_0001\",\"reference\":\"order-payout-0001\",\"status\":\"SUCCESSFUL\",\"sourceType\":\"PAYOUT_WALLET\",\"sourceId\":\"pw-fixture-0001\",\"amount\":15000,\"fee\":50,\"stampDuty\":0,\"totalDebit\":15050,\"currency\":\"NGN\",\"destination\":{\"bankCode\":\"000013\",\"bankName\":\"Test Bank\",\"accountNumber\":\"0123456789\",\"accountName\":\"ADA TESTCUSTOMER\"},\"description\":\"Vendor payout\",\"authorizationRequired\":true,\"refunded\":false,\"failureCode\":null,\"failureReason\":null,\"createdAt\":\"2027-01-04T10:00:00Z\",\"authorizedAt\":\"2027-01-04T10:05:00.123Z\",\"completedAt\":\"2027-01-04T10:05:00.123Z\"}",
+      "signature": "93CEC6BC145F46C03FEC9456FBC8E8134E67D9620C715C4F4417BA92CCFD7757",
+      "secrets": [
+        "sk_test_fixture_secret_do_not_use_0001"
+      ],
+      "expect": {
+        "type": "payout.successful"
+      }
+    },
+    {
+      "name": "surrounding whitespace in header accepted",
+      "rawBody": "{\"timestamp\":\"2027-01-04T10:05:00.123Z\",\"event\":\"payout.successful\",\"businessId\":\"biz_fixture\",\"id\":\"po_fixture_0001\",\"reference\":\"order-payout-0001\",\"status\":\"SUCCESSFUL\",\"sourceType\":\"PAYOUT_WALLET\",\"sourceId\":\"pw-fixture-0001\",\"amount\":15000,\"fee\":50,\"stampDuty\":0,\"totalDebit\":15050,\"currency\":\"NGN\",\"destination\":{\"bankCode\":\"000013\",\"bankName\":\"Test Bank\",\"accountNumber\":\"0123456789\",\"accountName\":\"ADA TESTCUSTOMER\"},\"description\":\"Vendor payout\",\"authorizationRequired\":true,\"refunded\":false,\"failureCode\":null,\"failureReason\":null,\"createdAt\":\"2027-01-04T10:00:00Z\",\"authorizedAt\":\"2027-01-04T10:05:00.123Z\",\"completedAt\":\"2027-01-04T10:05:00.123Z\"}",
+      "signature": "  93cec6bc145f46c03fec9456fbc8e8134e67d9620c715c4f4417ba92ccfd7757 ",
+      "secrets": [
+        "sk_test_fixture_secret_do_not_use_0001"
+      ],
+      "expect": {
+        "type": "payout.successful"
+      }
+    },
+    {
+      "name": "missing signature",
+      "rawBody": "{\"timestamp\":\"2027-01-04T10:05:00.123Z\",\"event\":\"payout.successful\",\"businessId\":\"biz_fixture\",\"id\":\"po_fixture_0001\",\"reference\":\"order-payout-0001\",\"status\":\"SUCCESSFUL\",\"sourceType\":\"PAYOUT_WALLET\",\"sourceId\":\"pw-fixture-0001\",\"amount\":15000,\"fee\":50,\"stampDuty\":0,\"totalDebit\":15050,\"currency\":\"NGN\",\"destination\":{\"bankCode\":\"000013\",\"bankName\":\"Test Bank\",\"accountNumber\":\"0123456789\",\"accountName\":\"ADA TESTCUSTOMER\"},\"description\":\"Vendor payout\",\"authorizationRequired\":true,\"refunded\":false,\"failureCode\":null,\"failureReason\":null,\"createdAt\":\"2027-01-04T10:00:00Z\",\"authorizedAt\":\"2027-01-04T10:05:00.123Z\",\"completedAt\":\"2027-01-04T10:05:00.123Z\"}",
+      "signature": null,
+      "secrets": [
+        "sk_test_fixture_secret_do_not_use_0001"
+      ],
+      "expect": {
+        "error": {
+          "class": "SignatureVerificationError",
+          "code": "missing_signature"
+        },
+        "verifySignature": false
+      }
+    },
+    {
+      "name": "malformed signature",
+      "rawBody": "{\"timestamp\":\"2027-01-04T10:05:00.123Z\",\"event\":\"payout.successful\",\"businessId\":\"biz_fixture\",\"id\":\"po_fixture_0001\",\"reference\":\"order-payout-0001\",\"status\":\"SUCCESSFUL\",\"sourceType\":\"PAYOUT_WALLET\",\"sourceId\":\"pw-fixture-0001\",\"amount\":15000,\"fee\":50,\"stampDuty\":0,\"totalDebit\":15050,\"currency\":\"NGN\",\"destination\":{\"bankCode\":\"000013\",\"bankName\":\"Test Bank\",\"accountNumber\":\"0123456789\",\"accountName\":\"ADA TESTCUSTOMER\"},\"description\":\"Vendor payout\",\"authorizationRequired\":true,\"refunded\":false,\"failureCode\":null,\"failureReason\":null,\"createdAt\":\"2027-01-04T10:00:00Z\",\"authorizedAt\":\"2027-01-04T10:05:00.123Z\",\"completedAt\":\"2027-01-04T10:05:00.123Z\"}",
+      "signature": "sha256=93cec6bc145f46c03fec9456fbc8e8134e67d9620c715c4f4417ba92ccfd7757",
+      "secrets": [
+        "sk_test_fixture_secret_do_not_use_0001"
+      ],
+      "expect": {
+        "error": {
+          "class": "SignatureVerificationError",
+          "code": "invalid_signature_format"
+        },
+        "verifySignature": false
+      }
+    },
+    {
+      "name": "truncated signature",
+      "rawBody": "{\"timestamp\":\"2027-01-04T10:05:00.123Z\",\"event\":\"payout.successful\",\"businessId\":\"biz_fixture\",\"id\":\"po_fixture_0001\",\"reference\":\"order-payout-0001\",\"status\":\"SUCCESSFUL\",\"sourceType\":\"PAYOUT_WALLET\",\"sourceId\":\"pw-fixture-0001\",\"amount\":15000,\"fee\":50,\"stampDuty\":0,\"totalDebit\":15050,\"currency\":\"NGN\",\"destination\":{\"bankCode\":\"000013\",\"bankName\":\"Test Bank\",\"accountNumber\":\"0123456789\",\"accountName\":\"ADA TESTCUSTOMER\"},\"description\":\"Vendor payout\",\"authorizationRequired\":true,\"refunded\":false,\"failureCode\":null,\"failureReason\":null,\"createdAt\":\"2027-01-04T10:00:00Z\",\"authorizedAt\":\"2027-01-04T10:05:00.123Z\",\"completedAt\":\"2027-01-04T10:05:00.123Z\"}",
+      "signature": "93cec6bc145f46c03fec9456fbc8e8134e67d9620c715c4f4417ba92ccfd775",
+      "secrets": [
+        "sk_test_fixture_secret_do_not_use_0001"
+      ],
+      "expect": {
+        "error": {
+          "class": "SignatureVerificationError",
+          "code": "invalid_signature_format"
+        },
+        "verifySignature": false
+      }
+    },
+    {
+      "name": "re-serialised body fails (must use raw bytes)",
+      "rawBody": "{\"timestamp\":\"2027-01-04T10:05:00Z\",\"event\":\"payment.completed\",\"reference\":\"order-ref-000000003\",\"transactionId\":\"T3\",\"status\":\"SUCCESS\"}",
+      "signature": "0a6f6e425877a4a97438cd52c20f69ea5a4fc33787c29f3b26cc9d7565d2e92e",
+      "secrets": [
+        "sk_test_fixture_secret_do_not_use_0001"
+      ],
+      "expect": {
+        "error": {
+          "class": "SignatureVerificationError",
+          "code": "signature_mismatch"
+        }
+      }
+    },
+    {
+      "name": "whitespace-formatted raw body verifies",
+      "rawBody": "{\n  \"timestamp\": \"2027-01-04T10:05:00Z\",\n  \"event\": \"payment.completed\",\n  \"reference\": \"order-ref-000000003\",\n  \"transactionId\": \"T3\",\n  \"status\": \"SUCCESS\"\n}\n",
+      "signature": "0a6f6e425877a4a97438cd52c20f69ea5a4fc33787c29f3b26cc9d7565d2e92e",
+      "secrets": [
+        "sk_test_fixture_secret_do_not_use_0001"
+      ],
+      "expect": {
+        "type": "payment.completed",
+        "dedupeKey": "payment.completed:order-ref-000000003"
+      }
+    },
+    {
+      "name": "unknown event still parses",
+      "rawBody": "{\"timestamp\":\"2027-01-04T10:05:00.123Z\",\"event\":\"subscription.renewed\",\"reference\":\"sub-fixture-1\",\"amount\":99.99}",
+      "signature": "ff7e42de5f32372113e9a90092fae81a1cfe35294eb416f8f7bdeadfedfa1f9d",
+      "secrets": [
+        "sk_test_fixture_secret_do_not_use_0001"
+      ],
+      "expect": {
+        "type": "unknown",
+        "eventName": "subscription.renewed",
+        "dedupeKey": "subscription.renewed:sub-fixture-1",
+        "data": {
+          "amount": {
+            "$decimal": "99.99"
+          }
+        }
+      }
+    },
+    {
+      "name": "webhook amounts are exact",
+      "rawBody": "{\"timestamp\":\"2027-01-04T10:05:00Z\",\"event\":\"payment.completed\",\"reference\":\"order-ref-000000002\",\"transactionId\":\"T2\",\"amount\":12345678901234567.89,\"status\":\"SUCCESS\"}",
+      "signature": "a96ae48983e6e5dcf3814b2f23966362822384cdaa832bbf934d51fd1d0b8813",
+      "secrets": [
+        "sk_test_fixture_secret_do_not_use_0001"
+      ],
+      "expect": {
+        "type": "payment.completed",
+        "data": {
+          "amount": {
+            "$decimal": "12345678901234567.89"
+          }
+        }
+      }
+    },
+    {
+      "name": "valid signature but invalid JSON",
+      "rawBody": "not json",
+      "signature": "cac04d02f9547c3eb6aeb07a17de2b60c08d57ef092ec6353c9f29188699d518",
+      "secrets": [
+        "sk_test_fixture_secret_do_not_use_0001"
+      ],
+      "expect": {
+        "error": {
+          "class": "SignatureVerificationError",
+          "code": "invalid_payload"
+        },
+        "verifySignature": true
+      }
+    },
+    {
+      "name": "tolerance off by default accepts old events",
+      "rawBody": "{\"timestamp\":\"2027-01-04T10:05:00.123Z\",\"event\":\"payout.successful\",\"businessId\":\"biz_fixture\",\"id\":\"po_fixture_0001\",\"reference\":\"order-payout-0001\",\"status\":\"SUCCESSFUL\",\"sourceType\":\"PAYOUT_WALLET\",\"sourceId\":\"pw-fixture-0001\",\"amount\":15000,\"fee\":50,\"stampDuty\":0,\"totalDebit\":15050,\"currency\":\"NGN\",\"destination\":{\"bankCode\":\"000013\",\"bankName\":\"Test Bank\",\"accountNumber\":\"0123456789\",\"accountName\":\"ADA TESTCUSTOMER\"},\"description\":\"Vendor payout\",\"authorizationRequired\":true,\"refunded\":false,\"failureCode\":null,\"failureReason\":null,\"createdAt\":\"2027-01-04T10:00:00Z\",\"authorizedAt\":\"2027-01-04T10:05:00.123Z\",\"completedAt\":\"2027-01-04T10:05:00.123Z\"}",
+      "signature": "93cec6bc145f46c03fec9456fbc8e8134e67d9620c715c4f4417ba92ccfd7757",
+      "secrets": [
+        "sk_test_fixture_secret_do_not_use_0001"
+      ],
+      "options": {
+        "now": "2027-02-01T00:00:00Z"
+      },
+      "expect": {
+        "type": "payout.successful"
+      }
+    },
+    {
+      "name": "tolerance rejects old events when enabled",
+      "rawBody": "{\"timestamp\":\"2027-01-04T10:05:00.123Z\",\"event\":\"payout.successful\",\"businessId\":\"biz_fixture\",\"id\":\"po_fixture_0001\",\"reference\":\"order-payout-0001\",\"status\":\"SUCCESSFUL\",\"sourceType\":\"PAYOUT_WALLET\",\"sourceId\":\"pw-fixture-0001\",\"amount\":15000,\"fee\":50,\"stampDuty\":0,\"totalDebit\":15050,\"currency\":\"NGN\",\"destination\":{\"bankCode\":\"000013\",\"bankName\":\"Test Bank\",\"accountNumber\":\"0123456789\",\"accountName\":\"ADA TESTCUSTOMER\"},\"description\":\"Vendor payout\",\"authorizationRequired\":true,\"refunded\":false,\"failureCode\":null,\"failureReason\":null,\"createdAt\":\"2027-01-04T10:00:00Z\",\"authorizedAt\":\"2027-01-04T10:05:00.123Z\",\"completedAt\":\"2027-01-04T10:05:00.123Z\"}",
+      "signature": "93cec6bc145f46c03fec9456fbc8e8134e67d9620c715c4f4417ba92ccfd7757",
+      "secrets": [
+        "sk_test_fixture_secret_do_not_use_0001"
+      ],
+      "options": {
+        "toleranceSeconds": 300,
+        "now": "2027-01-04T11:00:00Z"
+      },
+      "expect": {
+        "error": {
+          "class": "SignatureVerificationError",
+          "code": "timestamp_outside_tolerance"
+        }
+      }
+    },
+    {
+      "name": "tolerance accepts fresh events",
+      "rawBody": "{\"timestamp\":\"2027-01-04T10:05:00.123Z\",\"event\":\"payout.successful\",\"businessId\":\"biz_fixture\",\"id\":\"po_fixture_0001\",\"reference\":\"order-payout-0001\",\"status\":\"SUCCESSFUL\",\"sourceType\":\"PAYOUT_WALLET\",\"sourceId\":\"pw-fixture-0001\",\"amount\":15000,\"fee\":50,\"stampDuty\":0,\"totalDebit\":15050,\"currency\":\"NGN\",\"destination\":{\"bankCode\":\"000013\",\"bankName\":\"Test Bank\",\"accountNumber\":\"0123456789\",\"accountName\":\"ADA TESTCUSTOMER\"},\"description\":\"Vendor payout\",\"authorizationRequired\":true,\"refunded\":false,\"failureCode\":null,\"failureReason\":null,\"createdAt\":\"2027-01-04T10:00:00Z\",\"authorizedAt\":\"2027-01-04T10:05:00.123Z\",\"completedAt\":\"2027-01-04T10:05:00.123Z\"}",
+      "signature": "93cec6bc145f46c03fec9456fbc8e8134e67d9620c715c4f4417ba92ccfd7757",
+      "secrets": [
+        "sk_test_fixture_secret_do_not_use_0001"
+      ],
+      "options": {
+        "toleranceSeconds": 300,
+        "now": "2027-01-04T10:07:00Z"
+      },
+      "expect": {
+        "type": "payout.successful"
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "name": "auth/business-not-permitted",
+  "description": "An unverified business cannot log in: AuthenticationError.",
+  "steps": [
+    {
+      "call": "customers.list",
+      "args": [],
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/api/auth/login",
+            "body": {
+              "base64Hashed": "c2tfdGVzdF9maXh0dXJlX3NlY3JldF9kb19ub3RfdXNlXzAwMDE6YXBwX3Rlc3RfZml4dHVyZV8wMDAx"
+            },
+            "headersAbsent": [
+              "authorization"
+            ]
+          },
+          "response": {
+            "status": 400,
+            "body": {
+              "status": "error",
+              "responseCode": "400",
+              "message": "Request failed.",
+              "responseData": {
+                "type": "invalid_request_error",
+                "code": "your_business_not_permitted_to_use_this_service",
+                "message": "Request failed.",
+                "param": null
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "error": {
+          "class": "AuthenticationError",
+          "code": "your_business_not_permitted_to_use_this_service"
+        }
+      }
+    }
+  ],
+  "config": {
+    "environment": "sandbox",
+    "appId": "app_test_fixture_0001",
+    "secretKey": "sk_test_fixture_secret_do_not_use_0001",
+    "now": "2027-01-04T10:00:00.000Z"
+  }
+}

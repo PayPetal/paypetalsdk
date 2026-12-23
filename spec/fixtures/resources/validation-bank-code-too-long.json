@@ -1,0 +1,30 @@
+{
+  "name": "resources/validation-bank-code-too-long",
+  "description": "bankCode is validated locally; no request is sent.",
+  "steps": [
+    {
+      "call": "payouts.create",
+      "args": [
+        {
+          "sourceId": "pw-fixture-0001",
+          "amount": "15000",
+          "bankCode": "1234567",
+          "accountNumber": "0123456789"
+        }
+      ],
+      "exchanges": [],
+      "expect": {
+        "error": {
+          "class": "ValidationError",
+          "param": "bankCode"
+        }
+      }
+    }
+  ],
+  "config": {
+    "environment": "sandbox",
+    "appId": "app_test_fixture_0001",
+    "secretKey": "sk_test_fixture_secret_do_not_use_0001",
+    "now": "2027-01-04T10:00:00.000Z"
+  }
+}

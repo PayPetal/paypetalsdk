@@ -1,0 +1,67 @@
+{
+  "name": "paypetal",
+  "version": "0.1.0",
+  "description": "Official PayPetal server-side SDK for Node.js: payments, collections, payouts, TrustCore and TrustVault escrow, and webhooks.",
+  "license": "MIT",
+  "author": "PayPetal",
+  "homepage": "https://paypetal.readme.io",
+  "keywords": [
+    "paypetal",
+    "payments",
+    "nigeria",
+    "naira",
+    "escrow",
+    "payouts",
+    "webhooks"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "type": "module",
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/esm/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "SECURITY.md"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "clean": "node scripts/clean.mjs",
+    "build": "npm run clean && tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json && node scripts/post-build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "pretest": "npm run build && tsc -p tsconfig.test.json",
+    "test": "node --test --test-reporter=spec \".test-build/test/*.test.js\"",
+    "test:live": "npm run pretest && node --test --test-reporter=spec \".test-build/test/live/*.test.js\"",
+    "check:exports": "node scripts/check-exports.mjs",
+    "check:leaks": "node scripts/check-internal-leaks.mjs",
+    "audit": "npm audit --omit=dev --audit-level=low",
+    "prepublishOnly": "npm run build && npm run check:exports && npm run check:leaks",
+    "check:fixtures": "node scripts/sync-fixtures.mjs --check",
+    "ci": "npm run lint && npm run typecheck && npm test && npm run check:exports && npm run check:leaks && npm run check:fixtures"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@types/node": "22.20.8",
+    "eslint": "9.39.5",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.77.0"
+  }
+}

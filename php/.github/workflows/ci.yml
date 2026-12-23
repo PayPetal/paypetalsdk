@@ -1,0 +1,90 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.2", "8.3", "8.4", "8.5"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: curl, json, bcmath, zip
+          coverage: none
+      - run: composer validate --strict
+      - run: composer install --no-interaction --no-progress
+      - run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress   # level max: src and examples
+      - run: vendor/bin/phpunit --testsuite unit                          # unit, shared fixtures, real HTTP, examples
+      - run: php scripts/sync-fixtures.php --check
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: curl, json, zip
+      - run: composer archive --format=zip --dir=build --file=paypetal-php
+      # The internal-name patterns come from a secret, never from this repository. Skipped when the
+      # secret is unavailable (pull requests from forks); the release workflow always requires it.
+      - name: Leak check (src and the archive Packagist would serve)
+        env:
+          PAYPETAL_LEAK_PATTERNS: ${{ secrets.PAYPETAL_LEAK_PATTERNS }}
+        run: |
+          if [ -z "$PAYPETAL_LEAK_PATTERNS" ]; then echo "PAYPETAL_LEAK_PATTERNS is not available; skipping."; exit 0; fi
+          php scripts/check-internal-leaks.php
+      - name: Install with production dependencies only and smoke-test
+        run: |
+          mkdir /tmp/app && cd /tmp/app
+          composer init --no-interaction --name=smoke/app
+          composer config repositories.local path "$GITHUB_WORKSPACE"
+          composer require --no-interaction "paypetal/paypetal-php:*@dev"
+          php -r 'require "vendor/autoload.php"; $c = new PayPetal\PayPetalClient(["environment" => "sandbox"]); echo $c, PHP_EOL;'
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+      - run: composer install --no-interaction --no-progress
+      - run: composer audit
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  live-sandbox:
+    # Optional: runs only when sandbox credentials are configured. Never uses production.
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+      - run: composer install --no-interaction --no-progress
+      - run: vendor/bin/phpunit --testsuite live
+        env:
+          PAYPETAL_SANDBOX_APP_ID: ${{ secrets.PAYPETAL_SANDBOX_APP_ID }}
+          PAYPETAL_SANDBOX_SECRET_KEY: ${{ secrets.PAYPETAL_SANDBOX_SECRET_KEY }}

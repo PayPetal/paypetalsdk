@@ -1,0 +1,25 @@
+{
+  "name": "resources/validation-empty-path-param",
+  "description": "customerId is validated locally; no request is sent.",
+  "steps": [
+    {
+      "call": "customers.retrieve",
+      "args": [
+        ""
+      ],
+      "exchanges": [],
+      "expect": {
+        "error": {
+          "class": "ValidationError",
+          "param": "customerId"
+        }
+      }
+    }
+  ],
+  "config": {
+    "environment": "sandbox",
+    "appId": "app_test_fixture_0001",
+    "secretKey": "sk_test_fixture_secret_do_not_use_0001",
+    "now": "2027-01-04T10:00:00.000Z"
+  }
+}

@@ -1,0 +1,7 @@
+# The shared fixtures and tests contain obviously fake keys (sk_test_fixture_*, sk_test_unit_*, ...), which are safe to commit.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "fake test credentials"
+regexes = ['''sk_test_fixture_[a-z_0-9]+''', '''tv-fixture-key-[0-9]+''', '''sk_test_(unit|example|http|smoke)_[a-z_0-9]+''']

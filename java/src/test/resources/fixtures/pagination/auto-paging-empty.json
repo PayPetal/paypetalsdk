@@ -1,0 +1,71 @@
+{
+  "name": "pagination/auto-paging-empty",
+  "description": "An empty first page ends iteration.",
+  "steps": [
+    {
+      "call": "trustVault.list",
+      "args": [],
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/api/auth/login",
+            "body": {
+              "base64Hashed": "c2tfdGVzdF9maXh0dXJlX3NlY3JldF9kb19ub3RfdXNlXzAwMDE6YXBwX3Rlc3RfZml4dHVyZV8wMDAx"
+            },
+            "headersAbsent": [
+              "authorization"
+            ]
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "status": "success",
+              "responseCode": "00",
+              "message": "Successful",
+              "responseData": {
+                "accessToken": "tok_fixture_1",
+                "expireAt": "2027-01-11T10:00:00.000+00:00"
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/api/v1/escrow/trustvault/agreements",
+            "query": {},
+            "headers": {
+              "authorization": "Bearer tok_fixture_1"
+            }
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "status": "success",
+              "responseCode": "00",
+              "message": "Successful",
+              "responseData": {
+                "content": [],
+                "totalElements": 0,
+                "totalPages": 0,
+                "pageNumber": 1,
+                "pageSize": 20
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "result": []
+      },
+      "iterate": true
+    }
+  ],
+  "config": {
+    "environment": "sandbox",
+    "appId": "app_test_fixture_0001",
+    "secretKey": "sk_test_fixture_secret_do_not_use_0001",
+    "now": "2027-01-04T10:00:00.000Z"
+  }
+}

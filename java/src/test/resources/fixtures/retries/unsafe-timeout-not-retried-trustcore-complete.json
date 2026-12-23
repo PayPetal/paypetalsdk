@@ -1,0 +1,64 @@
+{
+  "name": "retries/unsafe-timeout-not-retried-trustcore-complete",
+  "description": "trustCore.complete is never retried after a timeout; the error is flagged outcomeUnknown.",
+  "steps": [
+    {
+      "call": "trustCore.complete",
+      "args": [
+        "tc-fixture-reference-01"
+      ],
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/api/auth/login",
+            "body": {
+              "base64Hashed": "c2tfdGVzdF9maXh0dXJlX3NlY3JldF9kb19ub3RfdXNlXzAwMDE6YXBwX3Rlc3RfZml4dHVyZV8wMDAx"
+            },
+            "headersAbsent": [
+              "authorization"
+            ]
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "status": "success",
+              "responseCode": "00",
+              "message": "Successful",
+              "responseData": {
+                "accessToken": "tok_fixture_1",
+                "expireAt": "2027-01-11T10:00:00.000+00:00"
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/api/v1/escrow/trustcore/tc-fixture-reference-01/complete",
+            "headers": {
+              "authorization": "Bearer tok_fixture_1"
+            }
+          },
+          "response": {
+            "network": "timeout"
+          }
+        }
+      ],
+      "expect": {
+        "error": {
+          "class": "ConnectionError",
+          "httpStatus": null,
+          "outcomeUnknown": true
+        },
+        "sleepsMs": []
+      }
+    }
+  ],
+  "config": {
+    "environment": "sandbox",
+    "appId": "app_test_fixture_0001",
+    "secretKey": "sk_test_fixture_secret_do_not_use_0001",
+    "now": "2027-01-04T10:00:00.000Z"
+  }
+}

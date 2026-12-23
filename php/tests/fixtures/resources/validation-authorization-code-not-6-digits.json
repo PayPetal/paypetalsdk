@@ -1,0 +1,26 @@
+{
+  "name": "resources/validation-authorization-code-not-6-digits",
+  "description": "code is validated locally; no request is sent.",
+  "steps": [
+    {
+      "call": "payouts.authorize",
+      "args": [
+        "po_fixture_0001",
+        "12345"
+      ],
+      "exchanges": [],
+      "expect": {
+        "error": {
+          "class": "ValidationError",
+          "param": "code"
+        }
+      }
+    }
+  ],
+  "config": {
+    "environment": "sandbox",
+    "appId": "app_test_fixture_0001",
+    "secretKey": "sk_test_fixture_secret_do_not_use_0001",
+    "now": "2027-01-04T10:00:00.000Z"
+  }
+}

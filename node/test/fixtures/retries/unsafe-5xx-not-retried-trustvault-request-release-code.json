@@ -1,0 +1,75 @@
+{
+  "name": "retries/unsafe-5xx-not-retried-trustvault-request-release-code",
+  "description": "trustVault.requestReleaseCode is never retried after a 5xx; the error is flagged outcomeUnknown.",
+  "steps": [
+    {
+      "call": "trustVault.requestReleaseCode",
+      "args": [
+        "TVFIXTURE0001"
+      ],
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/api/auth/login",
+            "body": {
+              "base64Hashed": "c2tfdGVzdF9maXh0dXJlX3NlY3JldF9kb19ub3RfdXNlXzAwMDE6YXBwX3Rlc3RfZml4dHVyZV8wMDAx"
+            },
+            "headersAbsent": [
+              "authorization"
+            ]
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "status": "success",
+              "responseCode": "00",
+              "message": "Successful",
+              "responseData": {
+                "accessToken": "tok_fixture_1",
+                "expireAt": "2027-01-11T10:00:00.000+00:00"
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/api/v1/escrow/trustvault/agreement/TVFIXTURE0001/release/auth",
+            "headers": {
+              "authorization": "Bearer tok_fixture_1"
+            }
+          },
+          "response": {
+            "status": 503,
+            "body": {
+              "status": "error",
+              "responseCode": "503",
+              "message": "Request failed.",
+              "responseData": {
+                "type": "server_error",
+                "code": "internal_error",
+                "message": "Request failed.",
+                "param": null
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "error": {
+          "class": "ServerError",
+          "httpStatus": 503,
+          "outcomeUnknown": true
+        },
+        "sleepsMs": []
+      }
+    }
+  ],
+  "config": {
+    "environment": "sandbox",
+    "appId": "app_test_fixture_0001",
+    "secretKey": "sk_test_fixture_secret_do_not_use_0001",
+    "now": "2027-01-04T10:00:00.000Z"
+  }
+}

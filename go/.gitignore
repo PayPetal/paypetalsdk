@@ -1,0 +1,8 @@
+.env
+.env.*
+*.test
+*.out
+coverage.*
+.idea/
+.vscode/
+.DS_Store

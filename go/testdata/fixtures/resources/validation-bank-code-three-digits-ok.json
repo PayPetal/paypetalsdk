@@ -1,0 +1,80 @@
+{
+  "name": "resources/validation-bank-code-three-digits-ok",
+  "description": "Bank codes may be 3 to 6 digits.",
+  "steps": [
+    {
+      "call": "banks.resolveAccount",
+      "args": [
+        {
+          "accountNumber": "0123456789",
+          "bankCode": "058"
+        }
+      ],
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/api/auth/login",
+            "body": {
+              "base64Hashed": "c2tfdGVzdF9maXh0dXJlX3NlY3JldF9kb19ub3RfdXNlXzAwMDE6YXBwX3Rlc3RfZml4dHVyZV8wMDAx"
+            },
+            "headersAbsent": [
+              "authorization"
+            ]
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "status": "success",
+              "responseCode": "00",
+              "message": "Successful",
+              "responseData": {
+                "accessToken": "tok_fixture_1",
+                "expireAt": "2027-01-11T10:00:00.000+00:00"
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/api/v1/account/bank/validate",
+            "body": {
+              "accountNumber": "0123456789",
+              "bankCode": "058"
+            },
+            "headers": {
+              "authorization": "Bearer tok_fixture_1"
+            }
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "status": "success",
+              "responseCode": "00",
+              "message": "Successful",
+              "responseData": {
+                "accountName": "A",
+                "accountNumber": "0123456789",
+                "bankCode": "058",
+                "bankName": "B",
+                "bankLogo": null
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "bankCode": "058"
+        }
+      }
+    }
+  ],
+  "config": {
+    "environment": "sandbox",
+    "appId": "app_test_fixture_0001",
+    "secretKey": "sk_test_fixture_secret_do_not_use_0001",
+    "now": "2027-01-04T10:00:00.000Z"
+  }
+}

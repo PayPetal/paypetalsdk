@@ -1,0 +1,134 @@
+{
+  "name": "resources/endpoint-payments-create",
+  "description": "payments.create: POST /api/v1/pay/initiate",
+  "steps": [
+    {
+      "call": "payments.create",
+      "args": [
+        {
+          "amount": "2500",
+          "description": "Order 1",
+          "redirectUrl": "https://shop.example.com/return",
+          "reference": "order-ref-000000001",
+          "metadata": {
+            "orderId": "1"
+          }
+        }
+      ],
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/api/auth/login",
+            "body": {
+              "base64Hashed": "c2tfdGVzdF9maXh0dXJlX3NlY3JldF9kb19ub3RfdXNlXzAwMDE6YXBwX3Rlc3RfZml4dHVyZV8wMDAx"
+            },
+            "headersAbsent": [
+              "authorization"
+            ]
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "status": "success",
+              "responseCode": "00",
+              "message": "Successful",
+              "responseData": {
+                "accessToken": "tok_fixture_1",
+                "expireAt": "2027-01-11T10:00:00.000+00:00"
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/api/v1/pay/initiate",
+            "body": {
+              "amount": "2500",
+              "description": "Order 1",
+              "redirectUrl": "https://shop.example.com/return",
+              "currency": "NGN",
+              "reference": "order-ref-000000001",
+              "metadata": {
+                "orderId": "1"
+              }
+            },
+            "headers": {
+              "authorization": "Bearer tok_fixture_1"
+            }
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "status": "success",
+              "responseCode": "00",
+              "message": "Successful",
+              "responseData": {
+                "paymentUrl": "https://sandbox.paypetalhq.xyz/pay?pid=order-ref-000000001",
+                "data": {
+                  "transactionId": "TXNFIXTURE0001",
+                  "reference": "order-ref-000000001",
+                  "currency": "NGN",
+                  "amount": 2500,
+                  "fee": 37.5,
+                  "otherFee": null,
+                  "totalAmount": 2537.5,
+                  "status": "PENDING",
+                  "completed": "PENDING",
+                  "payer": null,
+                  "operationType": "PAYMENT",
+                  "paymentMethod": "PENDING",
+                  "paymentType": "CHECKOUT",
+                  "description": "Order 1",
+                  "metadata": {
+                    "orderId": "1"
+                  },
+                  "createdAt": "2027-01-04T10:00:00.000+00:00"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "paymentUrl": "https://sandbox.paypetalhq.xyz/pay?pid=order-ref-000000001",
+          "data": {
+            "transactionId": "TXNFIXTURE0001",
+            "reference": "order-ref-000000001",
+            "currency": "NGN",
+            "amount": {
+              "$decimal": "2500"
+            },
+            "fee": {
+              "$decimal": "37.5"
+            },
+            "otherFee": null,
+            "totalAmount": {
+              "$decimal": "2537.5"
+            },
+            "status": "PENDING",
+            "completed": "PENDING",
+            "payer": null,
+            "operationType": "PAYMENT",
+            "paymentMethod": "PENDING",
+            "paymentType": "CHECKOUT",
+            "description": "Order 1",
+            "metadata": {
+              "orderId": "1"
+            },
+            "createdAt": "2027-01-04T10:00:00.000+00:00"
+          },
+          "reference": "order-ref-000000001"
+        }
+      }
+    }
+  ],
+  "config": {
+    "environment": "sandbox",
+    "appId": "app_test_fixture_0001",
+    "secretKey": "sk_test_fixture_secret_do_not_use_0001",
+    "now": "2027-01-04T10:00:00.000Z"
+  }
+}

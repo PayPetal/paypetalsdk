@@ -1,0 +1,97 @@
+{
+  "name": "money/currency-defaults-to-ngn",
+  "description": "currency is optional and always sent as NGN.",
+  "steps": [
+    {
+      "call": "payments.create",
+      "args": [
+        {
+          "amount": "2500",
+          "description": "Order 1",
+          "redirectUrl": "https://shop.example.com/return",
+          "reference": "order-ref-000000010"
+        }
+      ],
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/api/auth/login",
+            "body": {
+              "base64Hashed": "c2tfdGVzdF9maXh0dXJlX3NlY3JldF9kb19ub3RfdXNlXzAwMDE6YXBwX3Rlc3RfZml4dHVyZV8wMDAx"
+            },
+            "headersAbsent": [
+              "authorization"
+            ]
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "status": "success",
+              "responseCode": "00",
+              "message": "Successful",
+              "responseData": {
+                "accessToken": "tok_fixture_1",
+                "expireAt": "2027-01-11T10:00:00.000+00:00"
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/api/v1/pay/initiate",
+            "headers": {
+              "authorization": "Bearer tok_fixture_1"
+            },
+            "bodyContains": {
+              "currency": "NGN"
+            }
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "status": "success",
+              "responseCode": "00",
+              "message": "Successful",
+              "responseData": {
+                "paymentUrl": "https://x.example.com",
+                "data": {
+                  "transactionId": "TXNFIXTURE0001",
+                  "reference": "order-ref-000000001",
+                  "currency": "NGN",
+                  "amount": 2500,
+                  "fee": 37.5,
+                  "otherFee": null,
+                  "totalAmount": 2537.5,
+                  "status": "PENDING",
+                  "completed": "PENDING",
+                  "payer": null,
+                  "operationType": "PAYMENT",
+                  "paymentMethod": "PENDING",
+                  "paymentType": "CHECKOUT",
+                  "description": "Order 1",
+                  "metadata": {
+                    "orderId": "1"
+                  },
+                  "createdAt": "2027-01-04T10:00:00.000+00:00"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "reference": "order-ref-000000010"
+        }
+      }
+    }
+  ],
+  "config": {
+    "environment": "sandbox",
+    "appId": "app_test_fixture_0001",
+    "secretKey": "sk_test_fixture_secret_do_not_use_0001",
+    "now": "2027-01-04T10:00:00.000Z"
+  }
+}

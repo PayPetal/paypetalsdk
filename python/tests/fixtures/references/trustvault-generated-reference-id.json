@@ -1,0 +1,144 @@
+{
+  "name": "references/trustvault-generated-reference-id",
+  "description": "trustVault.create pins referenceId across retries.",
+  "steps": [
+    {
+      "call": "trustVault.create",
+      "args": [
+        {
+          "customerId": "cust_a1b2c3d4e5f6g7",
+          "amount": "20000",
+          "type": "ONETIME",
+          "feePayer": "SENDER",
+          "description": "Rent deposit",
+          "redirectUrl": "https://shop.example.com/return"
+        }
+      ],
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/api/auth/login",
+            "body": {
+              "base64Hashed": "c2tfdGVzdF9maXh0dXJlX3NlY3JldF9kb19ub3RfdXNlXzAwMDE6YXBwX3Rlc3RfZml4dHVyZV8wMDAx"
+            },
+            "headersAbsent": [
+              "authorization"
+            ]
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "status": "success",
+              "responseCode": "00",
+              "message": "Successful",
+              "responseData": {
+                "accessToken": "tok_fixture_1",
+                "expireAt": "2027-01-11T10:00:00.000+00:00"
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/api/v1/escrow/trustvault/agreement",
+            "body": {
+              "customerId": "cust_a1b2c3d4e5f6g7",
+              "amount": "20000",
+              "type": "ONETIME",
+              "feePayer": "SENDER",
+              "description": "Rent deposit",
+              "redirectUrl": "https://shop.example.com/return",
+              "currency": "NGN",
+              "referenceId": "$capture:ref"
+            },
+            "headers": {
+              "authorization": "Bearer tok_fixture_1"
+            }
+          },
+          "response": {
+            "network": "timeout"
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/api/v1/escrow/trustvault/agreement",
+            "body": {
+              "customerId": "cust_a1b2c3d4e5f6g7",
+              "amount": "20000",
+              "type": "ONETIME",
+              "feePayer": "SENDER",
+              "description": "Rent deposit",
+              "redirectUrl": "https://shop.example.com/return",
+              "currency": "NGN",
+              "referenceId": "$same:ref"
+            },
+            "headers": {
+              "authorization": "Bearer tok_fixture_1"
+            }
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "status": "success",
+              "responseCode": "00",
+              "message": "Successful",
+              "responseData": {
+                "paymentInfo": {
+                  "paymentUrl": "https://sandbox.paypetalhq.xyz/pay?pid=x",
+                  "currency": "NGN",
+                  "amount": 20000,
+                  "fee": 100,
+                  "totalAmount": 20100
+                },
+                "agreement": {
+                  "idempotencyKey": "tv-fixture-key-0001",
+                  "reference": "TVFIXTURE0001",
+                  "currency": "NGN",
+                  "amount": 20000,
+                  "fee": 100,
+                  "description": "Rent deposit",
+                  "type": "ONETIME",
+                  "feePayer": "SENDER",
+                  "status": "CREATED",
+                  "customer": {
+                    "customerId": "cust_a1b2c3d4e5f6g7",
+                    "fullname": "Ada Testcustomer",
+                    "email": "ada@example.com",
+                    "phoneNumber": "+2348000000001",
+                    "createdAt": "2027-01-01T09:00:00.000+00:00"
+                  },
+                  "redirectUrl": "https://shop.example.com/return",
+                  "assigned": false,
+                  "milestones": [],
+                  "metadata": null,
+                  "releasedAmount": null,
+                  "createdAt": "2027-01-04T10:00:00.000+00:00"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "referenceId": "$same:ref",
+          "agreement": {
+            "reference": "TVFIXTURE0001"
+          }
+        },
+        "captured": {
+          "ref": "$ref"
+        }
+      }
+    }
+  ],
+  "config": {
+    "environment": "sandbox",
+    "appId": "app_test_fixture_0001",
+    "secretKey": "sk_test_fixture_secret_do_not_use_0001",
+    "now": "2027-01-04T10:00:00.000Z"
+  }
+}

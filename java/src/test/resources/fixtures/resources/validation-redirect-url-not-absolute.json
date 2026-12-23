@@ -1,0 +1,30 @@
+{
+  "name": "resources/validation-redirect-url-not-absolute",
+  "description": "redirectUrl is validated locally; no request is sent.",
+  "steps": [
+    {
+      "call": "payments.create",
+      "args": [
+        {
+          "amount": "2500",
+          "description": "Order 1",
+          "redirectUrl": "/return",
+          "reference": "order-ref-000000012"
+        }
+      ],
+      "exchanges": [],
+      "expect": {
+        "error": {
+          "class": "ValidationError",
+          "param": "redirectUrl"
+        }
+      }
+    }
+  ],
+  "config": {
+    "environment": "sandbox",
+    "appId": "app_test_fixture_0001",
+    "secretKey": "sk_test_fixture_secret_do_not_use_0001",
+    "now": "2027-01-04T10:00:00.000Z"
+  }
+}

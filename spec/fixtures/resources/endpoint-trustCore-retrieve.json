@@ -1,0 +1,149 @@
+{
+  "name": "resources/endpoint-trustCore-retrieve",
+  "description": "trustCore.retrieve: GET /api/v1/escrow/trustcore/tc-fixture-reference-01",
+  "steps": [
+    {
+      "call": "trustCore.retrieve",
+      "args": [
+        "tc-fixture-reference-01"
+      ],
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/api/auth/login",
+            "body": {
+              "base64Hashed": "c2tfdGVzdF9maXh0dXJlX3NlY3JldF9kb19ub3RfdXNlXzAwMDE6YXBwX3Rlc3RfZml4dHVyZV8wMDAx"
+            },
+            "headersAbsent": [
+              "authorization"
+            ]
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "status": "success",
+              "responseCode": "00",
+              "message": "Successful",
+              "responseData": {
+                "accessToken": "tok_fixture_1",
+                "expireAt": "2027-01-11T10:00:00.000+00:00"
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/api/v1/escrow/trustcore/tc-fixture-reference-01",
+            "headers": {
+              "authorization": "Bearer tok_fixture_1"
+            }
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "status": "success",
+              "responseCode": "00",
+              "message": "Successful",
+              "responseData": {
+                "reference": "tc-fixture-reference-01",
+                "transactionId": "TXNFIXTURE0002",
+                "currency": "NGN",
+                "amount": 50000,
+                "merchantChargeAmount": 0,
+                "description": "Laptop",
+                "payerCustomer": {
+                  "customerId": "cust_a1b2c3d4e5f6g7",
+                  "fullname": "Ada Testcustomer",
+                  "email": "ada@example.com",
+                  "phoneNumber": "+2348000000001",
+                  "createdAt": "2027-01-01T09:00:00.000+00:00"
+                },
+                "receiverCustomer": {
+                  "customerId": "cust_h8i9j0k1l2m3n4",
+                  "fullname": "Bola Testcounterparty",
+                  "email": "bola@example.com",
+                  "phoneNumber": "+2348000000002",
+                  "createdAt": "2027-01-01T09:00:00.000+00:00"
+                },
+                "status": "ONGOING",
+                "feePayer": "CUSTOMER",
+                "metadata": null,
+                "redirectUrl": "https://shop.example.com/return",
+                "payoutStatus": "NONE",
+                "refundStatus": "NONE",
+                "milestones": [
+                  {
+                    "id": "ms_fixture_1",
+                    "description": "Half",
+                    "amount": 25000,
+                    "sequence": 1,
+                    "status": "PENDING",
+                    "createdAt": "2027-01-04T10:00:00.000+00:00",
+                    "updatedAt": "2027-01-04T10:00:00.000+00:00"
+                  }
+                ],
+                "createdAt": "2027-01-04T10:00:00.000+00:00"
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "reference": "tc-fixture-reference-01",
+          "transactionId": "TXNFIXTURE0002",
+          "currency": "NGN",
+          "amount": {
+            "$decimal": "50000"
+          },
+          "merchantChargeAmount": {
+            "$decimal": "0"
+          },
+          "description": "Laptop",
+          "payerCustomer": {
+            "customerId": "cust_a1b2c3d4e5f6g7",
+            "fullname": "Ada Testcustomer",
+            "email": "ada@example.com",
+            "phoneNumber": "+2348000000001",
+            "createdAt": "2027-01-01T09:00:00.000+00:00"
+          },
+          "receiverCustomer": {
+            "customerId": "cust_h8i9j0k1l2m3n4",
+            "fullname": "Bola Testcounterparty",
+            "email": "bola@example.com",
+            "phoneNumber": "+2348000000002",
+            "createdAt": "2027-01-01T09:00:00.000+00:00"
+          },
+          "status": "ONGOING",
+          "feePayer": "CUSTOMER",
+          "metadata": null,
+          "redirectUrl": "https://shop.example.com/return",
+          "payoutStatus": "NONE",
+          "refundStatus": "NONE",
+          "milestones": [
+            {
+              "id": "ms_fixture_1",
+              "description": "Half",
+              "amount": {
+                "$decimal": "25000"
+              },
+              "sequence": 1,
+              "status": "PENDING",
+              "createdAt": "2027-01-04T10:00:00.000+00:00",
+              "updatedAt": "2027-01-04T10:00:00.000+00:00"
+            }
+          ],
+          "createdAt": "2027-01-04T10:00:00.000+00:00"
+        }
+      }
+    }
+  ],
+  "config": {
+    "environment": "sandbox",
+    "appId": "app_test_fixture_0001",
+    "secretKey": "sk_test_fixture_secret_do_not_use_0001",
+    "now": "2027-01-04T10:00:00.000Z"
+  }
+}

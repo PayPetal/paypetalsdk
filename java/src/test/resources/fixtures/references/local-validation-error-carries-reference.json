@@ -1,0 +1,32 @@
+{
+  "name": "references/local-validation-error-carries-reference",
+  "description": "Even a local validation error on a create exposes the reference the call would have used.",
+  "steps": [
+    {
+      "call": "payouts.create",
+      "args": [
+        {
+          "sourceId": "pw-fixture-0001",
+          "amount": "abc",
+          "bankCode": "000013",
+          "accountNumber": "0123456789",
+          "reference": "order-payout-0003"
+        }
+      ],
+      "exchanges": [],
+      "expect": {
+        "error": {
+          "class": "ValidationError",
+          "param": "amount",
+          "reference": "order-payout-0003"
+        }
+      }
+    }
+  ],
+  "config": {
+    "environment": "sandbox",
+    "appId": "app_test_fixture_0001",
+    "secretKey": "sk_test_fixture_secret_do_not_use_0001",
+    "now": "2027-01-04T10:00:00.000Z"
+  }
+}

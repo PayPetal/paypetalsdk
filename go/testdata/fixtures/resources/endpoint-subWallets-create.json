@@ -1,0 +1,93 @@
+{
+  "name": "resources/endpoint-subWallets-create",
+  "description": "subWallets.create: POST /api/v1/account/subwallet/create",
+  "steps": [
+    {
+      "call": "subWallets.create",
+      "args": [
+        {
+          "name": "Store 1",
+          "reference": "store-01"
+        }
+      ],
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/api/auth/login",
+            "body": {
+              "base64Hashed": "c2tfdGVzdF9maXh0dXJlX3NlY3JldF9kb19ub3RfdXNlXzAwMDE6YXBwX3Rlc3RfZml4dHVyZV8wMDAx"
+            },
+            "headersAbsent": [
+              "authorization"
+            ]
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "status": "success",
+              "responseCode": "00",
+              "message": "Successful",
+              "responseData": {
+                "accessToken": "tok_fixture_1",
+                "expireAt": "2027-01-11T10:00:00.000+00:00"
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/api/v1/account/subwallet/create",
+            "body": {
+              "name": "Store 1",
+              "currency": "NGN",
+              "reference": "store-01"
+            },
+            "headers": {
+              "authorization": "Bearer tok_fixture_1"
+            }
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "status": "success",
+              "responseCode": "00",
+              "message": "Successful",
+              "responseData": {
+                "id": "sw-fixture-0001",
+                "recordId": "SW-STORE-01",
+                "name": "Store 1",
+                "currency": "NGN",
+                "accountBalance": 0,
+                "bankName": "Test Bank",
+                "accountNumber": "9000000001",
+                "accountName": "STORE 1"
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "id": "sw-fixture-0001",
+          "recordId": "SW-STORE-01",
+          "name": "Store 1",
+          "currency": "NGN",
+          "accountBalance": {
+            "$decimal": "0"
+          },
+          "bankName": "Test Bank",
+          "accountNumber": "9000000001",
+          "accountName": "STORE 1"
+        }
+      }
+    }
+  ],
+  "config": {
+    "environment": "sandbox",
+    "appId": "app_test_fixture_0001",
+    "secretKey": "sk_test_fixture_secret_do_not_use_0001",
+    "now": "2027-01-04T10:00:00.000Z"
+  }
+}
