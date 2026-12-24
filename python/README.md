@@ -95,34 +95,40 @@ creating a new client for every request logs in every time.
 `token_store`, so each process doesn't log in on its own. Store keys contain the environment and app ID, never your
 secret. Methods may be plain functions or `async def`; the sync client needs plain ones.
 
-For example, with [LyteCache](https://pypi.org/project/lytecache/):
+For example, with [redis-py](https://pypi.org/project/redis/):
 
 ```python
-from lytecache import LyteCache
+import json
+import os
+import redis
 from paypetal import PayPetal, StoredToken
 
-class LyteCacheTokenStore:
-    def __init__(self, cache: LyteCache) -> None:
-        self.cache = cache
+class RedisTokenStore:
+    def __init__(self, client: redis.Redis) -> None:
+        self.redis = client
 
     def get(self, key: str) -> StoredToken | None:
-        v = self.cache.get(key)
-        return StoredToken(v["t"], v["e"]) if v else None
+        v = self.redis.get(key)
+        if v is None:
+            return None
+        d = json.loads(v)
+        return StoredToken(d["t"], d["e"])
 
     def set(self, key: str, token: StoredToken, ttl_seconds: int) -> None:
-        self.cache.set(key, {"t": token.access_token, "e": token.expires_at}, ttl=ttl_seconds)
+        self.redis.set(key, json.dumps({"t": token.access_token, "e": token.expires_at}), ex=ttl_seconds)
 
     def delete(self, key: str) -> None:
-        self.cache.delete(key)
+        self.redis.delete(key)
 
-cache = LyteCache("/var/lib/myapp/paypetal-tokens.db", serializer="json")
-paypetal = PayPetal(environment="production", token_store=LyteCacheTokenStore(cache))
+r = redis.Redis.from_url(os.environ["REDIS_URL"])
+paypetal = PayPetal(environment="production", token_store=RedisTokenStore(r))
 ```
 
-[LyteCache](https://lytecache.github.io/lytecache) keeps the token in one SQLite file that every process on
-the same machine can share. It does not share across servers, and the file must not be on a network share (NFS,
-SMB). With several servers, implement the same three methods over a cache all of them can reach. The file holds
-access tokens, so put it outside your web root and make it readable only by your app's user.
+With `AsyncPayPetal`, write the same methods as `async def` over `redis.asyncio.Redis`.
+
+[Redis](https://redis.io) keeps one token that every process and server can share. It holds access tokens, so
+require authentication (a password or ACL user), use TLS (`rediss://`) when it is not on the same host, and never
+expose it to the internet.
 
 **Rotating your secret key:**
 1. Deploy the new key.

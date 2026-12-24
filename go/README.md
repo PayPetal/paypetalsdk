@@ -90,53 +90,62 @@ You never call the login endpoint yourself. The SDK:
 Create **one client per app ID** at startup and reuse it. Login is rate limited, so creating a new client for every
 request logs in every time.
 
-**Several processes on one machine?** Share the token through a `TokenStore`, so each process doesn't log in on
+**Several processes or servers?** Share the token through a `TokenStore`, so each process doesn't log in on
 its own. Store keys contain the environment and app ID, never your secret. Implementations must be safe for
 concurrent use, and store errors never fail a call. For example, with
-[LyteCache](https://github.com/lytecache/lytecache-go) (Go 1.25+):
+[go-redis](https://github.com/redis/go-redis):
 
 ```go
-type LyteCacheTokenStore struct{ cache *lytecache.Cache }
+type RedisTokenStore struct{ rdb *redis.Client }
 
 type cachedToken struct {
 	Token     string `json:"t"`
 	ExpiresMs int64  `json:"e"`
 }
 
-func (s LyteCacheTokenStore) Get(_ context.Context, key string) (*paypetal.StoredToken, error) {
+func (s RedisTokenStore) Get(ctx context.Context, key string) (*paypetal.StoredToken, error) {
+	b, err := s.rdb.Get(ctx, key).Bytes()
+	if errors.Is(err, redis.Nil) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
 	var v cachedToken
-	found, err := s.cache.Get(key, &v)
-	if err != nil || !found {
+	if err := json.Unmarshal(b, &v); err != nil {
 		return nil, err
 	}
 	return &paypetal.StoredToken{AccessToken: v.Token, ExpiresAt: time.UnixMilli(v.ExpiresMs)}, nil
 }
 
-func (s LyteCacheTokenStore) Set(_ context.Context, key string, t paypetal.StoredToken, ttl time.Duration) error {
-	return s.cache.Set(key, cachedToken{t.AccessToken, t.ExpiresAt.UnixMilli()}, lytecache.TTL(ttl))
+func (s RedisTokenStore) Set(ctx context.Context, key string, t paypetal.StoredToken, ttl time.Duration) error {
+	b, err := json.Marshal(cachedToken{t.AccessToken, t.ExpiresAt.UnixMilli()})
+	if err != nil {
+		return err
+	}
+	return s.rdb.Set(ctx, key, b, ttl).Err()
 }
 
-func (s LyteCacheTokenStore) Delete(_ context.Context, key string) error {
-	_, err := s.cache.Delete(key)
-	return err
+func (s RedisTokenStore) Delete(ctx context.Context, key string) error {
+	return s.rdb.Del(ctx, key).Err()
 }
 
-cache, err := lytecache.New(lytecache.WithPath("/var/lib/myapp/paypetal-tokens.db"))
+opts, err := redis.ParseURL(os.Getenv("REDIS_URL"))
 if err != nil {
 	log.Fatal(err)
 }
-defer cache.Close()
+rdb := redis.NewClient(opts)
+defer rdb.Close()
 
 client, err := paypetal.NewClient(paypetal.Config{
 	Environment: paypetal.Production,
-	TokenStore:  LyteCacheTokenStore{cache},
+	TokenStore:  RedisTokenStore{rdb},
 })
 ```
 
-[LyteCache](https://lytecache.github.io/lytecache) keeps the token in one SQLite file that every process on
-the same machine can share. It does not share across servers, and the file must not be on a network share (NFS,
-SMB). With several servers, implement the same three methods over a cache all of them can reach. The file holds
-access tokens, so put it outside your web root and make it readable only by your app's user.
+[Redis](https://redis.io) keeps one token that every process and server can share. It holds access tokens, so
+require authentication (a password or ACL user), use TLS (`rediss://`) when it is not on the same host, and never
+expose it to the internet.
 
 **Rotating your secret key:**
 1. Deploy the new key.

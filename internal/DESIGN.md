@@ -95,7 +95,7 @@ interface TokenStore {
 - **Default:** a process-local in-memory map.
 - **PHP:** every request is a fresh process under PHP-FPM, so an in-memory store logs in on **every**
   request and quickly hits the login rate limit. `PsrSimpleCacheTokenStore(CacheInterface $cache)` is
-  provided, and the README explains why to use it (APCu or Memcached; its main example is a LyteCache TokenStore). Without a PSR-16 cache, a
+  provided, and the README explains why to use it (APCu or Memcached; its main example is a Redis TokenStore). Without a PSR-16 cache, a
   warning is logged once per process when running under FPM.
 - **Python async and Go:** the stores are concurrency-safe.
 - The single-flight guarantee is per process. Cross-process stores reduce logins but do not guarantee one.

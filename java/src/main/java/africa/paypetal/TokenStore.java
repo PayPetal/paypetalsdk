@@ -3,7 +3,7 @@ package africa.paypetal;
 /**
  * Where access tokens are cached. Implementations must be thread-safe.
  *
- * <p>The default, {@link MemoryTokenStore}, caches per client. Use a shared store (LyteCache, a
+ * <p>The default, {@link MemoryTokenStore}, caches per client. Use a shared store (Redis, a
  * database) when many processes or servers share one app id, so they do not each log in. Keys never
  * contain your secret key; values are access tokens, so keep the store private.
  */

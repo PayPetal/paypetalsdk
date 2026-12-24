@@ -30,7 +30,7 @@ class StoredToken:
 class TokenStore(Protocol):
     """Where access tokens are cached. Methods may be sync or ``async``.
 
-    Keys never contain your secret key. Use a shared store (LyteCache, a database) when many processes share one
+    Keys never contain your secret key. Use a shared store (Redis, a database) when many processes share one
     app id, so they do not each log in.
     """
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from paypetal import PayPetal, WebhookEvent
 
-# Use a durable store (a database unique constraint, or LyteCache add() on a single server) in production.
+# Use a durable store (a database unique constraint, or Redis SET NX with a TTL) in production.
 _processed: set[str] = set()
 
 

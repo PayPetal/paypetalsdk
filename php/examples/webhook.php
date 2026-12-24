@@ -46,7 +46,7 @@ function process(WebhookEvent $event): void
     }
 }
 
-/** Use a durable store in production: a unique database column, or LyteCache add() on a single server. */
+/** Use a durable store in production: a unique database column, or Redis SET NX with a TTL. */
 final class DedupeStore
 {
     /** @var array<string, true> */

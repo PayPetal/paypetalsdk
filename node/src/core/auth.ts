@@ -9,7 +9,7 @@ export interface StoredToken {
 
 /**
  * Where access tokens are cached. The default is in-memory (per process). Use a shared store (for
- * example LyteCache) when many processes share one appId, so they do not each log in.
+ * example Redis) when many processes share one appId, so they do not each log in.
  * Keys never contain your secret key.
  */
 export interface TokenStore {

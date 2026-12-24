@@ -95,47 +95,48 @@ Create **one client per app ID** at startup and reuse it. The client is thread-s
 creating a new client for every request logs in every time. In Spring, make it a singleton `@Bean` (see
 [`examples/spring`](examples/spring)).
 
-**Several JVMs on one machine?** Share the token through a `TokenStore`, so each process doesn't log in on its
+**Several JVMs or servers?** Share the token through a `TokenStore`, so each process doesn't log in on its
 own. Store keys contain the environment and app ID, never your secret. Implementations must be thread-safe. For
-example, with [LyteCache](https://central.sonatype.com/artifact/io.github.lytecache/lytecache) (Java 17+):
+example, with [Jedis](https://github.com/redis/jedis):
 
 ```java
-import io.lytecache.LyteCache;
-import java.nio.file.Path;
-import java.time.Duration;
 import java.time.Instant;
-import java.util.Map;
+import redis.clients.jedis.JedisPooled;
+import redis.clients.jedis.params.SetParams;
 
-public final class LyteCacheTokenStore implements TokenStore {
-  private final LyteCache cache;
+public final class RedisTokenStore implements TokenStore {
+  private final JedisPooled redis;
 
-  public LyteCacheTokenStore(LyteCache cache) { this.cache = cache; }
+  public RedisTokenStore(JedisPooled redis) { this.redis = redis; }
 
+  // Stored as "<expiresAtMillis>:<token>".
   @Override public StoredToken get(String key) {
-    Map<String, Object> v = cache.hgetAll(key);
-    return v.isEmpty() ? null
-        : new StoredToken((String) v.get("t"), Instant.ofEpochMilli(((Number) v.get("e")).longValue()));
+    String v = redis.get(key);
+    if (v == null) return null;
+    int i = v.indexOf(':');
+    return new StoredToken(v.substring(i + 1), Instant.ofEpochMilli(Long.parseLong(v.substring(0, i))));
   }
 
   @Override public void set(String key, StoredToken token, long ttlSeconds) {
-    cache.set(key, Map.of("t", token.getAccessToken(), "e", token.getExpiresAt().toEpochMilli()),
-        Duration.ofSeconds(ttlSeconds));
+    redis.set(key, token.getExpiresAt().toEpochMilli() + ":" + token.getAccessToken(),
+        SetParams.setParams().ex(ttlSeconds));
   }
 
-  @Override public void delete(String key) { cache.delete(key); }
+  @Override public void delete(String key) { redis.del(key); }
 }
 
-LyteCache cache = LyteCache.builder().path(Path.of("/var/lib/myapp/paypetal-tokens.db")).build();
+JedisPooled redis = new JedisPooled(System.getenv("REDIS_URL"));
 PayPetalClient client = PayPetalClient.builder()
     .environment(Environment.PRODUCTION)
-    .tokenStore(new LyteCacheTokenStore(cache))
+    .tokenStore(new RedisTokenStore(redis))
     .build();
 ```
 
-[LyteCache](https://lytecache.github.io/lytecache) keeps the token in one SQLite file that every process on
-the same machine can share. It does not share across servers, and the file must not be on a network share (NFS,
-SMB). With several servers, implement the same three methods over a cache all of them can reach. The file holds
-access tokens, so put it outside your web root and make it readable only by your app's user.
+In Spring with Spring Data Redis, implement the same three methods over a `StringRedisTemplate`.
+
+[Redis](https://redis.io) keeps one token that every process and server can share. It holds access tokens, so
+require authentication (a password or ACL user), use TLS (`rediss://`) when it is not on the same host, and never
+expose it to the internet.
 
 **Rotating your secret key:**
 1. Deploy the new key.

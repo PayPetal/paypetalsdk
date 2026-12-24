@@ -31,7 +31,7 @@ func (t StoredToken) GoString() string { return t.String() }
 
 // TokenStore is where access tokens are cached. Implementations must be safe for concurrent use.
 //
-// The default, MemoryTokenStore, caches per client. Use a shared store (LyteCache, a database)
+// The default, MemoryTokenStore, caches per client. Use a shared store (Redis, a database)
 // when many processes or servers share one app id, so they do not each log in. Keys never contain your
 // secret key; values are access tokens, so keep the store private.
 //

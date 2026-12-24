@@ -77,26 +77,28 @@ request logs in every time.
 
 **Several processes** (PM2, `node:cluster`, several containers on one host)? Share the token with a
 `tokenStore`, so each process doesn't log in on its own. Store keys contain the environment and appId, never your
-secret. Methods may be sync or async. For example, with [LyteCache](https://www.npmjs.com/package/lytecache):
+secret. Methods may be sync or async. For example, with [node-redis](https://www.npmjs.com/package/redis):
 
 ```ts
-import { LyteCache } from 'lytecache';
+import { createClient } from 'redis';
 import { PayPetal, type StoredToken, type TokenStore } from 'paypetal';
 
-const cache = new LyteCache({ path: '/var/lib/myapp/paypetal-tokens.db' });
+const redis = await createClient({ url: process.env.REDIS_URL }).connect();
 
-const lyteCacheStore: TokenStore = {
-  get: (key) => cache.get<StoredToken>(key) ?? null,
-  set: (key, token, ttlSeconds) => { cache.set(key, token, { ttl: ttlSeconds }); },
-  delete: (key) => { cache.delete(key); },
+const redisStore: TokenStore = {
+  get: async (key) => {
+    const v = await redis.get(key);
+    return v ? (JSON.parse(v) as StoredToken) : null;
+  },
+  set: async (key, token, ttlSeconds) => { await redis.set(key, JSON.stringify(token), { EX: ttlSeconds }); },
+  delete: async (key) => { await redis.del(key); },
 };
-const paypetal = new PayPetal({ environment: 'production', tokenStore: lyteCacheStore });
+const paypetal = new PayPetal({ environment: 'production', tokenStore: redisStore });
 ```
 
-[LyteCache](https://lytecache.github.io/lytecache) keeps the token in one SQLite file that every process on
-the same machine can share. It does not share across servers, and the file must not be on a network share (NFS,
-SMB). With several servers, implement the same three methods over a cache all of them can reach. The file holds
-access tokens, so put it outside your web root and make it readable only by your app's user.
+[Redis](https://redis.io) keeps one token that every process and server can share. It holds access tokens, so
+require authentication (a password or ACL user), use TLS (`rediss://`) when it is not on the same host, and never
+expose it to the internet.
 
 **Rotating your secret key:**
 1. Deploy the new key.

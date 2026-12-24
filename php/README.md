@@ -76,46 +76,54 @@ $paypetal = new PayPetalClient([
 Under PHP-FPM (and mod_php), every request starts with empty memory. With the default in-memory store, **every
 web request logs in again**. That is slow, and it quickly hits PayPetal's login rate limit. Give the client a
 shared token store, so all workers share one token. For example, with
-[LyteCache](https://packagist.org/packages/lytecache/lytecache):
+[Predis](https://github.com/predis/predis):
 
 ```php
-use Lytecache\LyteCache;
 use PayPetal\TokenStore\StoredToken;
 use PayPetal\TokenStore\TokenStore;
+use Predis\Client as Redis;
 
-final class LyteCacheTokenStore implements TokenStore
+final class RedisTokenStore implements TokenStore
 {
-    public function __construct(private readonly LyteCache $cache)
+    public function __construct(private readonly Redis $redis)
     {
     }
 
     public function get(string $key): ?StoredToken
     {
-        $v = $this->cache->get($key);
+        $v = $this->redis->get($key);
+        if ($v === null) {
+            return null;
+        }
+        $d = json_decode($v, true, flags: JSON_THROW_ON_ERROR);
 
-        return is_array($v) ? new StoredToken($v['t'], (float) $v['e']) : null;
+        return new StoredToken($d['t'], (float) $d['e']);
     }
 
     public function set(string $key, StoredToken $token, int $ttlSeconds): void
     {
-        $this->cache->set($key, ['t' => $token->accessToken(), 'e' => $token->expiresAt], ttl: $ttlSeconds);
+        $v = json_encode(['t' => $token->accessToken(), 'e' => $token->expiresAt], JSON_THROW_ON_ERROR);
+        $this->redis->set($key, $v, 'EX', $ttlSeconds);
     }
 
     public function delete(string $key): void
     {
-        $this->cache->delete($key);
+        $this->redis->del($key);
     }
 }
 
 $paypetal = new PayPetalClient([
     'environment' => 'production',
-    'tokenStore' => new LyteCacheTokenStore(new LyteCache(path: '/var/lib/myapp/paypetal-tokens.db')),
+    'tokenStore' => new RedisTokenStore(new Redis($_ENV['REDIS_URL'])),
 ]);
 ```
 
-LyteCache keeps the token in one SQLite file that every PHP-FPM worker on the same machine can share. It does not
-share across servers, and the file must not be on a network share (NFS, SMB). The file holds access tokens, so put
-it outside your web root and make it readable only by your app's user.
+The phpredis extension works the same way: call `set($key, $v, ['ex' => $ttlSeconds])`, and `get()` returns
+`false` on a miss.
+
+[Redis](https://redis.io) keeps one token that every process and server can share. It holds access tokens, so
+require authentication (a password or ACL user), use TLS (`rediss://`) when it is not on the same host, and never
+expose it to the internet.
 
 Any [PSR-16](https://www.php-fig.org/psr/psr-16/) cache works too, through `PsrSimpleCacheTokenStore`:
 
