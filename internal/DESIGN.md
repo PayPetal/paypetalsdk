@@ -305,7 +305,7 @@ PayPetalError (base)
   - respond 2xx fast (no response timeout is enforced server-side, M21, but the docs say 15 s);
   - deliveries are at most 3 attempts in total (M22);
   - `payout.failed` is not sent on EXPIRED **[Q8]**;
-  - the signing key is the API secret key, so rotate by passing both secrets.
+  - the signing key is the webhook secret (`webhookSecret`), not the API secret key; rotate by passing both secrets.
 
 ## 10. Resource methods
 
@@ -386,7 +386,7 @@ await client.payouts.authorize(payout.id, '123456');
 for await (const c of client.customers.list({ size: 50 })) { /* auto-paging */ }
 const page = await client.customers.list({ page: 2 });              // Page: data, totalPages, hasNextPage()
 
-const event = client.webhooks.constructEvent(rawBody, req.headers['x-paypetal-signature'], [newKey, oldKey]);
+const event = client.webhooks.constructEvent(rawBody, req.headers['x-paypetal-signature'], [newSecret, oldSecret]);
 switch (event.type) { case 'payout.failed': event.data.failureCode; break; case 'unknown': event.eventName; }
 
 try { /* … */ } catch (e) {
@@ -469,7 +469,7 @@ link, err := client.Payments.Create(ctx, &paypetal.PaymentCreateParams{
 payout, err := client.Payouts.Create(ctx, &paypetal.PayoutCreateParams{ /* … */ })
 _, err = client.Payouts.Authorize(ctx, payout.ID, "123456")
 for c, err := range client.Customers.ListAutoPaging(ctx, &paypetal.ListParams{Size: 50}) { _ = c; _ = err }
-ev, err := webhook.ConstructEvent(body, r.Header.Get("X-PayPetal-Signature"), []string{newKey, oldKey})
+ev, err := webhook.ConstructEvent(body, r.Header.Get("X-PayPetal-Signature"), []string{newSecret, oldSecret})
 var pe *paypetal.Error
 if errors.As(err, &pe) && pe.OutcomeUnknown { /* check state */ }
 ```

@@ -18,6 +18,7 @@ from paypetal import AsyncPayPetal, PayPetal
 
 APP = "app_test_example"
 SECRET = "sk_test_example_secret"
+WEBHOOK_SECRET = "whsec_test_example_secret"
 ROOT = Path(__file__).resolve().parent.parent
 
 Call = dict[str, Any]
@@ -49,6 +50,7 @@ def client(transport: httpx.MockTransport) -> PayPetal:
 def _env(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     monkeypatch.setenv("PAYPETAL_APP_ID", APP)
     monkeypatch.setenv("PAYPETAL_SECRET_KEY", SECRET)
+    monkeypatch.setenv("PAYPETAL_WEBHOOK_SECRET", WEBHOOK_SECRET)
     monkeypatch.syspath_prepend(str(ROOT))
     yield
     for name in [m for m in sys.modules if m == "examples" or m.startswith("examples.")]:
@@ -153,7 +155,7 @@ async def test_async_quickstart() -> None:
 BODY = json.dumps({"event": "payment.completed", "reference": "ref_wh_1", "amount": 2500.5, "timestamp": "2027-01-04T10:00:00Z"}).encode()
 
 
-def sign(body: bytes, secret: str = SECRET) -> str:
+def sign(body: bytes, secret: str = WEBHOOK_SECRET) -> str:
     return hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
 
 

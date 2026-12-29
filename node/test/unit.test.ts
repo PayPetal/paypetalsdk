@@ -2,6 +2,7 @@ import { strict as assert } from 'node:assert';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { describe, test } from 'node:test';
+import { createHmac } from 'node:crypto';
 import { inspect } from 'node:util';
 import {
   AuthenticationError,
@@ -108,6 +109,17 @@ describe('client configuration', () => {
       delete process.env.PAYPETAL_SECRET_KEY;
       delete process.env.PAYPETAL_ENVIRONMENT;
     }
+  });
+  test('webhooks are checked with the webhook secret, never the secret key', () => {
+    const body = '{"event":"payment.completed","reference":"r1"}';
+    const sign = (key: string) => createHmac('sha256', key).update(body).digest('hex');
+    const WEBHOOK = 'whsec_test_unit_value';
+    const c = new PayPetal({ environment: 'sandbox', appId: APP, secretKey: SECRET, webhookSecret: WEBHOOK });
+    assert.equal(c.webhooks.constructEvent(body, sign(WEBHOOK)).type, 'payment.completed');
+    assert.equal(c.webhooks.verifySignature(body, sign(SECRET)), false);
+    for (const form of [inspect(c, { showHidden: true, depth: 10 }), JSON.stringify(c)]) assert.ok(!form.includes(WEBHOOK));
+    const without = new PayPetal({ environment: 'sandbox', appId: APP, secretKey: SECRET });
+    assert.throws(() => without.webhooks.constructEvent(body, sign(SECRET)), { code: 'missing_secret' });
   });
   test('rejects invalid options', () => {
     assert.throws(() => new PayPetal({ environment: 'sandbox', timeout: 0 }), ValidationError);

@@ -36,10 +36,12 @@ const silence = () => {
 test('examples', async (t) => {
   process.env.PAYPETAL_APP_ID = 'app_test_example';
   process.env.PAYPETAL_SECRET_KEY = 'sk_test_example_secret';
+  process.env.PAYPETAL_WEBHOOK_SECRET = 'whsec_test_example_secret';
   t.after(() => {
     globalThis.fetch = realFetch;
     delete process.env.PAYPETAL_APP_ID;
     delete process.env.PAYPETAL_SECRET_KEY;
+    delete process.env.PAYPETAL_WEBHOOK_SECRET;
   });
 
   await t.test('quickstart', async () => {

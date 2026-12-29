@@ -25,7 +25,7 @@ public final class WebhookServer {
 
   public static void main(String[] args) throws IOException {
     HttpServer server = HttpServer.create(new InetSocketAddress(8080), 0);
-    WebhookServer handler = new WebhookServer(List.of(System.getenv("PAYPETAL_SECRET_KEY")));
+    WebhookServer handler = new WebhookServer(List.of(System.getenv("PAYPETAL_WEBHOOK_SECRET")));
     server.createContext("/webhooks/paypetal", handler::handle);
     server.start();
   }

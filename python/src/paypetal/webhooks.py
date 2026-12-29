@@ -1,6 +1,6 @@
 """Webhook signature verification, parsing and de-duplication.
 
-PayPetal signs every webhook with your **secret key**: ``X-PayPetal-Signature`` is the lowercase hex
+PayPetal signs every webhook with your **webhook secret**: ``X-PayPetal-Signature`` is the lowercase hex
 HMAC-SHA256 of the raw request body. Always verify against the exact bytes you received.
 """
 
@@ -238,7 +238,7 @@ def _secrets(secret: str | Sequence[str]) -> list[str]:
     items = [secret] if isinstance(secret, str) else list(secret)
     out = [s for s in items if isinstance(s, str) and s]  # pyright: ignore[reportUnnecessaryIsInstance]
     if not out:
-        raise SignatureVerificationError("Pass your secret key (or a list of keys during rotation).",
+        raise SignatureVerificationError("Pass your webhook secret (or a list of secrets during rotation).",
                                          code="missing_secret")
     return out
 
@@ -286,7 +286,7 @@ def construct_event(
     Args:
         raw_body: The exact request body bytes.
         signature: The ``X-PayPetal-Signature`` header value.
-        secret: Your secret key, or several during key rotation.
+        secret: Your webhook secret, or several during rotation.
         tolerance_seconds: If set, reject events whose ``timestamp`` is further than this from now. Off by
             default because PayPetal redelivers the original body (and timestamp) when it retries.
     """
@@ -294,7 +294,7 @@ def construct_event(
     given = _signature(signature)
     if not verify_signature(body, given.hex(), secret):
         raise SignatureVerificationError(
-            "Webhook signature does not match. Check that you use the raw body and the right secret key.",
+            "Webhook signature does not match. Check that you use the raw body and the right webhook secret.",
             code="signature_mismatch",
         )
     try:
@@ -343,7 +343,7 @@ def dedupe_key(event: WebhookEvent) -> str:
 
 
 class Webhooks:
-    """Webhook helpers bound to a client's secret key."""
+    """Webhook helpers bound to a client's webhook secret."""
 
     def __init__(self, default_secret: Callable[[], str | None]) -> None:
         self._default_secret = default_secret
@@ -353,14 +353,14 @@ class Webhooks:
             return secret
         s = self._default_secret()
         if not s:
-            raise SignatureVerificationError("Pass your secret key (or a list of keys during rotation).",
+            raise SignatureVerificationError("Pass your webhook secret (or a list of secrets during rotation).",
                                              code="missing_secret")
         return s
 
     def construct_event(self, raw_body: bytes | str, signature: str | bytes | None,
                         secret: str | Sequence[str] | None = None, *, tolerance_seconds: float | None = None,
                         now: Callable[[], float] | None = None) -> WebhookEvent:
-        """See :func:`paypetal.webhooks.construct_event`. Uses the client's secret key unless you pass ``secret``."""
+        """See :func:`paypetal.webhooks.construct_event`. Uses the client's webhook secret unless you pass ``secret``."""
         return construct_event(raw_body, signature, self._secret(secret), tolerance_seconds=tolerance_seconds, now=now)
 
     def verify_signature(self, raw_body: bytes | str, signature: str | bytes | None,

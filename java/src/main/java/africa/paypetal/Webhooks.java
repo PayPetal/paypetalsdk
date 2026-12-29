@@ -6,7 +6,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Supplier;
 
-/** Webhook helpers bound to a client's secret key: {@code client.webhooks()}. See {@link Webhook}. */
+/** Webhook helpers bound to a client's webhook secret: {@code client.webhooks()}. See {@link Webhook}. */
 public final class Webhooks {
   private final Supplier<String> defaultSecret;
 
@@ -19,7 +19,7 @@ public final class Webhooks {
     return s == null ? Collections.emptyList() : Collections.singletonList(s);
   }
 
-  /** Verifies with the client's secret key, then parses the event. */
+  /** Verifies with the client's webhook secret, then parses the event. */
   public WebhookEvent constructEvent(byte[] rawBody, String signature) {
     return Webhook.constructEvent(rawBody, signature, secrets(), null, null);
   }
@@ -35,7 +35,7 @@ public final class Webhooks {
     return Webhook.constructEvent(rawBody, signature, secrets, tolerance, clock);
   }
 
-  /** True if the signature matches under the client's secret key. */
+  /** True if the signature matches under the client's webhook secret. */
   public boolean verifySignature(byte[] rawBody, String signature) {
     return Webhook.verifySignature(rawBody, signature, secrets());
   }

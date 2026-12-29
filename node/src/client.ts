@@ -32,6 +32,8 @@ export interface PayPetalOptions {
   appId?: string;
   /** Falls back to `PAYPETAL_SECRET_KEY`. Server-side only: never ship it to a browser or app. */
   secretKey?: string;
+  /** Checks webhook signatures. Not your secret key. Falls back to `PAYPETAL_WEBHOOK_SECRET`. */
+  webhookSecret?: string;
   /** Override the API host (for tests or mocks). Must be https, except localhost. */
   baseUrl?: string;
   /** Per-attempt timeout in milliseconds. Default 30 000. */
@@ -85,7 +87,7 @@ export class PayPetal {
   readonly webhooks: Webhooks;
 
   // Kept in a closure-like private field so it never shows up in logs, JSON or inspection.
-  readonly #credentials: { appId: string | null; secretKey: string | null };
+  readonly #credentials: { appId: string | null; secretKey: string | null; webhookSecret: string | null };
 
   constructor(options: PayPetalOptions = {}) {
     const env = options.environment ?? (fromEnv('PAYPETAL_ENVIRONMENT') as Environment | undefined);
@@ -115,7 +117,8 @@ export class PayPetal {
 
     const appId = options.appId ?? fromEnv('PAYPETAL_APP_ID') ?? null;
     const secretKey = options.secretKey ?? fromEnv('PAYPETAL_SECRET_KEY') ?? null;
-    this.#credentials = { appId, secretKey };
+    const webhookSecret = options.webhookSecret ?? fromEnv('PAYPETAL_WEBHOOK_SECRET') ?? null;
+    this.#credentials = { appId, secretKey, webhookSecret };
 
     const timeout = options.timeout ?? 30_000;
     if (!Number.isFinite(timeout) || timeout <= 0) throw configError('timeout must be a positive number of milliseconds.', 'timeout');
@@ -133,7 +136,7 @@ export class PayPetal {
     const userAgent = `paypetal-node/${VERSION} node/${process.versions.node}${options.userAgentSuffix ? ` ${options.userAgentSuffix}` : ''}`;
     const secrets = () => {
       const c = this.#credentials;
-      const out: Array<string | null> = [c.secretKey, c.appId && c.secretKey ? Buffer.from(`${c.secretKey}:${c.appId}`).toString('base64') : null];
+      const out: Array<string | null> = [c.secretKey, c.webhookSecret, c.appId && c.secretKey ? Buffer.from(`${c.secretKey}:${c.appId}`).toString('base64') : null];
       return out;
     };
 
@@ -185,7 +188,7 @@ export class PayPetal {
     this.payoutAccounts = new PayoutAccounts(requester);
     this.trustCore = new TrustCore(requester);
     this.trustVault = new TrustVault(requester);
-    this.webhooks = new Webhooks(() => this.#credentials.secretKey);
+    this.webhooks = new Webhooks(() => this.#credentials.webhookSecret);
   }
 
   /** The appId in use (not secret). */
@@ -194,7 +197,7 @@ export class PayPetal {
   }
 
   toJSON(): Record<string, unknown> {
-    return { environment: this.environment, baseUrl: this.baseUrl, appId: this.appId, secretKey: REDACTED };
+    return { environment: this.environment, baseUrl: this.baseUrl, appId: this.appId, secretKey: REDACTED, webhookSecret: REDACTED };
   }
 
   toString(): string {

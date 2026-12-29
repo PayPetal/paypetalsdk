@@ -14,7 +14,7 @@ use PayPetal\Model\TrustVaultEvent;
 use PayPetal\PayPetalObject;
 
 /**
- * Webhook verification without a client. PayPetal signs each webhook with your secret key: the
+ * Webhook verification without a client. PayPetal signs each webhook with your webhook secret: the
  * `X-PayPetal-Signature` header is the lower-case hex HMAC-SHA256 of the raw request body.
  */
 final class Webhook
@@ -38,7 +38,7 @@ final class Webhook
      * @param string               $rawBody          the exact request body (`file_get_contents('php://input')`,
      *                                               `$request->getContent()`); never re-encoded JSON
      * @param string|null          $signature        the `X-PayPetal-Signature` header
-     * @param string|list<string>  $secret           your secret key, or several during key rotation
+     * @param string|list<string>  $secret           your webhook secret, or several during rotation
      * @param (\Closure(): float)|null $now  current time in seconds (tests)
      * @param int|null             $toleranceSeconds if set, reject events whose `timestamp` is further than this
      *                                               from now. Off by default: redeliveries keep the original timestamp.
@@ -55,7 +55,7 @@ final class Webhook
         $given = self::signatureBytes($signature);
         if (!self::matches($rawBody, $given, self::secrets($secret))) {
             throw new SignatureVerificationException(
-                'Webhook signature does not match. Check that you use the raw body and the right secret key.',
+                'Webhook signature does not match. Check that you use the raw body and the right webhook secret.',
                 errorCode: 'signature_mismatch',
             );
         }
@@ -159,7 +159,7 @@ final class Webhook
         $items = is_string($secret) ? [$secret] : $secret;
         $out = array_values(array_filter($items, static fn (mixed $s): bool => is_string($s) && $s !== ''));
         if ($out === []) {
-            throw new SignatureVerificationException('Pass your secret key (or a list of keys during rotation).', errorCode: 'missing_secret');
+            throw new SignatureVerificationException('Pass your webhook secret (or a list of secrets during rotation).', errorCode: 'missing_secret');
         }
 
         /** @var list<string> $out */

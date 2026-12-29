@@ -36,6 +36,7 @@ public final class PayPetalClient {
   private final String baseUrl;
   private final String appId;
   private final Secret secretKey;
+  private final Secret webhookSecret;
 
   private final CustomerService customers;
   private final PaymentService payments;
@@ -81,6 +82,9 @@ public final class PayPetalClient {
     this.baseUrl = checkBaseUrl(b.baseUrl != null ? b.baseUrl : e.baseUrl());
     this.appId = b.appId != null ? b.appId : envValue(env, "PAYPETAL_APP_ID");
     this.secretKey = new Secret(b.secretKey != null ? b.secretKey : envValue(env, "PAYPETAL_SECRET_KEY"));
+    this.webhookSecret =
+        new Secret(
+            b.webhookSecret != null ? b.webhookSecret : envValue(env, "PAYPETAL_WEBHOOK_SECRET"));
     if (b.timeout.isNegative() || b.timeout.isZero()) {
       throw configError("timeout must be positive.", "timeout");
     }
@@ -131,7 +135,7 @@ public final class PayPetalClient {
     this.payoutAccounts = new PayoutAccountService(requester);
     this.trustCore = new TrustCoreService(requester);
     this.trustVault = new TrustVaultService(requester);
-    this.webhooks = new Webhooks(() -> secretKey.value);
+    this.webhooks = new Webhooks(() -> webhookSecret.value);
   }
 
   private static String envValue(Function<String, String> env, String name) {
@@ -177,6 +181,9 @@ public final class PayPetalClient {
       if (appId != null) {
         out.add(loginPayload(appId, secretKey.value));
       }
+    }
+    if (webhookSecret.value != null) {
+      out.add(webhookSecret.value);
     }
     return out;
   }
@@ -302,7 +309,7 @@ public final class PayPetalClient {
     return trustVault;
   }
 
-  /** Webhook verification with this client's secret key. */
+  /** Webhook verification with this client's webhook secret. */
   public Webhooks webhooks() {
     return webhooks;
   }
@@ -318,6 +325,7 @@ public final class PayPetalClient {
     private String environmentName;
     private String appId;
     private String secretKey;
+    private String webhookSecret;
     private String baseUrl;
     private Duration timeout = Duration.ofSeconds(30);
     private int maxRetries = 2;
@@ -354,6 +362,14 @@ public final class PayPetalClient {
     /** Your secret key. Defaults to {@code PAYPETAL_SECRET_KEY}. Server-side only. */
     public Builder secretKey(String secretKey) {
       this.secretKey = secretKey;
+      return this;
+    }
+
+    /**
+     * Checks webhook signatures. Not your secret key. Defaults to {@code PAYPETAL_WEBHOOK_SECRET}.
+     */
+    public Builder webhookSecret(String webhookSecret) {
+      this.webhookSecret = webhookSecret;
       return this;
     }
 

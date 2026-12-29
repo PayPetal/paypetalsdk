@@ -7,7 +7,7 @@ namespace PayPetal\Webhook;
 use PayPetal\Exception\SignatureVerificationException;
 
 /**
- * Webhook helpers bound to a client's secret key: `$client->webhooks->constructEvent($rawBody, $signature)`.
+ * Webhook helpers bound to a client's webhook secret: `$client->webhooks->constructEvent($rawBody, $signature)`.
  */
 final class Webhooks
 {
@@ -19,7 +19,7 @@ final class Webhooks
     /**
      * @see Webhook::constructEvent()
      *
-     * @param string|list<string>|null $secret defaults to the client's secret key
+     * @param string|list<string>|null $secret defaults to the client's webhook secret
      * @param (\Closure(): float)|null $now
      *
      * @throws SignatureVerificationException
@@ -52,7 +52,7 @@ final class Webhooks
         }
         $s = ($this->defaultSecret)();
         if ($s === null || $s === '') {
-            throw new SignatureVerificationException('Pass your secret key (or a list of keys during rotation).', errorCode: 'missing_secret');
+            throw new SignatureVerificationException('Pass your webhook secret (or a list of secrets during rotation).', errorCode: 'missing_secret');
         }
 
         return $s;

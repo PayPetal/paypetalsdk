@@ -30,7 +30,8 @@ The module path is case-sensitive: use `github.com/PayPetal/paypetal-go` exactly
 ## 5-minute quickstart
 
 1. In your PayPetal dashboard's developer section (Admin or Developer role):
-   - copy your **secret key**;
+   - create your **secret key** and copy it: it's shown only once;
+   - copy your **webhook secret**, if you receive webhooks;
    - create an application and copy its **App ID**.
 
    Sandbox and production are separate accounts with separate keys, so start with sandbox.
@@ -148,11 +149,12 @@ require authentication (a password or ACL user), use TLS (`rediss://`) when it i
 expose it to the internet.
 
 **Rotating your secret key:**
-1. Deploy the new key.
-2. Clear the token store.
-3. During the overlap, pass both keys to webhook verification (see [Webhooks](#webhooks)).
+1. Reset it in the dashboard. The old key stops working at once, and tokens issued with it are cancelled within
+   seconds.
+2. Deploy the new key.
+3. Clear the token store.
 
-Tokens issued before the rotation keep working until they expire.
+Webhooks aren't affected: they're signed with your webhook secret (see [Webhooks](#webhooks)).
 
 ## Payment links and collections
 
@@ -311,8 +313,12 @@ res.Headers["x-request-id"] // lower-case names
 
 ## Webhooks
 
-PayPetal signs each webhook with your **secret key**. The `X-PayPetal-Signature` header is the hex HMAC-SHA256 of
+PayPetal signs each webhook with your **webhook secret**. The `X-PayPetal-Signature` header is the hex HMAC-SHA256 of
 the raw request body. Verify the **exact raw bytes**: a parsed and re-encoded body will not match.
+
+The webhook secret is in your dashboard, next to your secret key. The examples read it from `PAYPETAL_WEBHOOK_SECRET`.
+It's a separate value from your secret key. Older accounts used one key for both: there, the dashboard shows that
+key as your webhook secret until you reset either one.
 
 ```go
 http.HandleFunc("/webhooks/paypetal", func(w http.ResponseWriter, r *http.Request) {
@@ -322,7 +328,7 @@ http.HandleFunc("/webhooks/paypetal", func(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	event, err := webhook.ConstructEvent(body, r.Header.Get(webhook.SignatureHeader),
-		[]string{os.Getenv("PAYPETAL_SECRET_KEY")})
+		[]string{os.Getenv("PAYPETAL_WEBHOOK_SECRET")})
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
 		return
@@ -356,10 +362,11 @@ A TrustCore initiator is a customer (`data.Initiator`) or a sub-wallet id (`data
 
 ### Notes
 
-- **Key rotation:** pass both keys while you switch: `[]string{newKey, oldKey}`.
+- **Rotation:** webhooks are signed with the new secret as soon as you reset it. Redeliveries are too. Accept both
+  secrets while you switch: `[]string{newSecret, oldSecret}`.
 - **Duplicates:** a delivery can be repeated. De-duplicate on `webhook.DedupeKey(event)`, which is
   `event:reference`, plus the milestone id for milestone events.
-- **Retries:** PayPetal delivers each event up to 3 times. Respond with a 2xx quickly.
+- **Retries:** if you don't answer with a 2xx within 15 seconds, PayPetal resends the event up to 5 times over about 4 hours.
 - **Replay window:** `webhook.ConstructEventWithOptions(body, sig, secrets, webhook.Options{Tolerance: 5 * time.Minute})`
   rejects old events. It is off by default because redeliveries reuse the original timestamp.
 - `webhook.VerifySignature(body, sig, secrets)` only checks the signature.

@@ -29,6 +29,7 @@ require_once __DIR__ . '/../examples/webhook.php';
 final class ExamplesTest extends TestCase
 {
     private const SECRET = 'sk_test_example_secret';
+    private const WEBHOOK_SECRET = 'whsec_test_example_secret';
 
     /** @var list<array{method: string, path: string, body: mixed}> */
     private array $calls = [];
@@ -57,7 +58,7 @@ final class ExamplesTest extends TestCase
             }
         };
 
-        return new PayPetalClient(['environment' => 'sandbox', 'appId' => 'app_test_example', 'secretKey' => self::SECRET, 'transport' => $t]);
+        return new PayPetalClient(['environment' => 'sandbox', 'appId' => 'app_test_example', 'secretKey' => self::SECRET, 'webhookSecret' => self::WEBHOOK_SECRET, 'transport' => $t]);
     }
 
     public static function ok(mixed $data): TransportResponse
@@ -132,7 +133,7 @@ final class ExamplesTest extends TestCase
 
     private const BODY = '{"event":"payment.completed","reference":"ref_wh_1","amount":2500.50,"timestamp":"2027-01-04T10:00:00Z"}';
 
-    private static function sign(string $body, string $secret = self::SECRET): string
+    private static function sign(string $body, string $secret = self::WEBHOOK_SECRET): string
     {
         return hash_hmac('sha256', $body, $secret);
     }

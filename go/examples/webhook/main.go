@@ -1,6 +1,6 @@
 // A webhook endpoint with net/http.
 //
-//	PAYPETAL_SECRET_KEY=... go run ./examples/webhook
+//	PAYPETAL_WEBHOOK_SECRET=... go run ./examples/webhook
 package main
 
 import (
@@ -16,12 +16,12 @@ import (
 )
 
 func main() {
-	http.Handle("/webhooks/paypetal", Handler([]string{os.Getenv("PAYPETAL_SECRET_KEY")}))
+	http.Handle("/webhooks/paypetal", Handler([]string{os.Getenv("PAYPETAL_WEBHOOK_SECRET")}))
 	log.Println("listening on :8080")
 	log.Fatal(http.ListenAndServe(":8080", nil))
 }
 
-// Handler verifies, de-duplicates and handles PayPetal webhooks. During key rotation, pass both keys.
+// Handler verifies, de-duplicates and handles PayPetal webhooks. During rotation, pass both secrets.
 func Handler(secrets []string) http.Handler {
 	var mu sync.Mutex
 	seen := map[string]bool{} // use your database in production

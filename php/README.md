@@ -21,7 +21,8 @@ composer require paypetal/paypetal-php
 ## 5-minute quickstart
 
 1. In your PayPetal dashboard's developer section (Admin or Developer role):
-   - copy your **secret key**;
+   - create your **secret key** and copy it: it's shown only once;
+   - copy your **webhook secret**, if you receive webhooks;
    - create an application and copy its **App ID**.
 
    Sandbox and production are separate accounts with separate keys, so start with sandbox.
@@ -149,11 +150,12 @@ warning.
 Implement `PayPetal\TokenStore\TokenStore` (`get`, `set`, `delete`) to use any other storage.
 
 **Rotating your secret key:**
-1. Deploy the new key.
-2. Clear the token store.
-3. During the overlap, pass both keys to webhook verification (see [Webhooks](#webhooks)).
+1. Reset it in the dashboard. The old key stops working at once, and tokens issued with it are cancelled within
+   seconds.
+2. Deploy the new key.
+3. Clear the token store.
 
-Tokens issued before the rotation keep working until they expire.
+Webhooks aren't affected: they're signed with your webhook secret (see [Webhooks](#webhooks)).
 
 ## Payment links and collections
 
@@ -316,9 +318,14 @@ $paypetal->lastResponse()?->headers;   // metadata of the last successful call
 
 ## Webhooks
 
-PayPetal signs every webhook with your **secret key**. The `X-PayPetal-Signature` header is the lower-case hex
+PayPetal signs every webhook with your **webhook secret**. The `X-PayPetal-Signature` header is the lower-case hex
 HMAC-SHA256 of the **raw** request body. Verify the signature before you trust anything in the body, and pass the
 exact bytes you received. If you parse the JSON and re-encode it, verification fails.
+
+The webhook secret is in your dashboard, next to your secret key. Set `PAYPETAL_WEBHOOK_SECRET`, or pass
+`webhookSecret` to the client.
+It's a separate value from your secret key. Older accounts used one key for both: there, the dashboard shows that
+key as your webhook secret until you reset either one.
 
 ### Laravel
 
@@ -375,11 +382,12 @@ See [`examples/webhook.php`](examples/webhook.php).
 
 ### Notes
 
-- **Key rotation:** pass both keys while you switch, as in `constructEvent($raw, $sig, [$newKey, $oldKey])`.
+- **Rotation:** webhooks are signed with the new secret as soon as you reset it. Redeliveries are too. Accept both
+  secrets while you switch, as in `constructEvent($raw, $sig, [$newSecret, $oldSecret])`.
   `PayPetal\Webhook\Webhook::constructEvent($raw, $sig, $secret)` works without a client.
 - **Duplicates:** a delivery can be repeated. De-duplicate on `webhooks->dedupeKey($event)`, which is
   `event:reference`, plus `milestoneId` for milestone events.
-- **Retries:** PayPetal delivers each event up to 3 times. Respond with a 2xx quickly.
+- **Retries:** if you don't answer with a 2xx within 15 seconds, PayPetal resends the event up to 5 times over about 4 hours.
 - **Replay window:** `constructEvent($raw, $sig, toleranceSeconds: 300)` rejects old events. It is off by default
   because redeliveries reuse the original timestamp.
 
@@ -447,6 +455,7 @@ try {
 |---|---|---|
 | `environment` | — (required) | `'sandbox'` or `'production'`, or `PAYPETAL_ENVIRONMENT` |
 | `appId`, `secretKey` | `PAYPETAL_APP_ID`, `PAYPETAL_SECRET_KEY` | |
+| `webhookSecret` | `PAYPETAL_WEBHOOK_SECRET` | Checks webhook signatures. |
 | `baseUrl` | per environment | for tests and mocks; https only, except localhost |
 | `timeout` | `30` | seconds per attempt (built-in transport) |
 | `maxRetries` | `2` | `0` disables retries |

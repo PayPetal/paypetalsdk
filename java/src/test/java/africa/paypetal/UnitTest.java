@@ -403,7 +403,12 @@ class UnitTest {
     assertEquals(new BigDecimal("2500.50"),
         ((africa.paypetal.model.PaymentCompletedEvent) ev.getData()).getAmount());
     assertEquals("payment.completed:r1", ev.dedupeKey());
-    PayPetalClient c = builder(new Scripted(a -> null)).build();
+    // The client checks with its webhook secret, never its secret key
+    PayPetalClient noWebhookSecret = builder(new Scripted(a -> null)).build();
+    assertEquals("missing_secret", assertThrows(SignatureVerificationException.class,
+        () -> noWebhookSecret.webhooks().constructEvent(body.getBytes(StandardCharsets.UTF_8), hex.toString())).getCode());
+    PayPetalClient c = builder(new Scripted(a -> null)).secretKey("sk_other").webhookSecret(SECRET).build();
+    assertFalse(c.toString().contains(SECRET));
     assertEquals("payment.completed", c.webhooks().constructEvent(body.getBytes(StandardCharsets.UTF_8),
         hex.toString()).getType());
     assertEquals("raw_body_required", assertThrows(SignatureVerificationException.class,

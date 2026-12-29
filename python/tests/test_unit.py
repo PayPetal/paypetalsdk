@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import hmac
 import json
 import pickle
 import socket
@@ -15,7 +17,7 @@ import httpx
 import pytest
 
 import paypetal
-from paypetal import AsyncPayPetal, MemoryTokenStore, PayPetal, StoredToken
+from paypetal import AsyncPayPetal, MemoryTokenStore, PayPetal, SignatureVerificationError, StoredToken
 from paypetal._auth import token_store_key
 from paypetal._json import parse_json
 from paypetal._requester import Clock, classify, parse_retry_after
@@ -84,6 +86,25 @@ def test_env_credentials_and_no_secret_in_repr(monkeypatch: pytest.MonkeyPatch) 
         assert SECRET not in form and "tok_secret_value" not in form
     with pytest.raises(TypeError):
         pickle.dumps(c)
+
+
+def test_webhooks_use_the_webhook_secret_never_the_secret_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("PAYPETAL_WEBHOOK_SECRET", raising=False)
+    body = b'{"event":"payment.completed","reference":"r1"}'
+
+    def sign(key: str) -> str:
+        return hmac.new(key.encode(), body, hashlib.sha256).hexdigest()
+
+    webhook = "whsec_test_unit_value"
+    for client in (PayPetal, AsyncPayPetal):
+        c = client(environment="sandbox", app_id=APP, secret_key=SECRET, webhook_secret=webhook)
+        assert c.webhooks.construct_event(body, sign(webhook)).type == "payment.completed"
+        assert not c.webhooks.verify_signature(body, sign(SECRET))
+        assert webhook not in repr(c) + repr(vars(c))
+        without = client(environment="sandbox", app_id=APP, secret_key=SECRET)
+        with pytest.raises(SignatureVerificationError) as e:
+            without.webhooks.construct_event(body, sign(SECRET))
+        assert e.value.code == "missing_secret"
 
 
 def test_invalid_options() -> None:

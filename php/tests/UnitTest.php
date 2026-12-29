@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PayPetal\Tests;
 
 use PayPetal\Exception\AuthenticationException;
+use PayPetal\Exception\SignatureVerificationException;
 use PayPetal\Exception\ValidationException;
 use PayPetal\Http\Transport;
 use PayPetal\Http\TransportResponse;
@@ -114,6 +115,23 @@ final class UnitTest extends TestCase
         self::assertStringStartsWith('paypetal:token:v1:sandbox:', $a);
         self::assertStringEndsWith(':' . self::APP, $a);
         self::assertNotSame($a, PayPetalClient::tokenStoreKey('production', 'https://connect.paypetal.co', self::APP));
+    }
+
+    public function testWebhooksUseTheWebhookSecretNeverTheSecretKey(): void
+    {
+        $body = '{"event":"payment.completed","reference":"r1"}';
+        $sign = static fn (string $key): string => hash_hmac('sha256', $body, $key);
+        $webhook = 'whsec_test_unit_value';
+        $c = new PayPetalClient(['environment' => 'sandbox', 'appId' => self::APP, 'secretKey' => self::SECRET, 'webhookSecret' => $webhook]);
+        self::assertSame('payment.completed', $c->webhooks->constructEvent($body, $sign($webhook))->type);
+        self::assertFalse($c->webhooks->verifySignature($body, $sign(self::SECRET)));
+        foreach (FixtureRunner::forms($c) as $form) {
+            self::assertStringNotContainsString($webhook, $form);
+        }
+        $without = new PayPetalClient(['environment' => 'sandbox', 'appId' => self::APP, 'secretKey' => self::SECRET]);
+        $this->expectException(SignatureVerificationException::class);
+        $this->expectExceptionMessage('Pass your webhook secret');
+        $without->webhooks->constructEvent($body, $sign(self::SECRET));
     }
 
     public function testEnvCredentialsAndNoSecretInAnyForm(): void

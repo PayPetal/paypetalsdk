@@ -187,7 +187,7 @@ function verifyError(code: string, message: string): SignatureVerificationError 
 
 function normalizeSecrets(secret: string | ReadonlyArray<string>): string[] {
   const list = (Array.isArray(secret) ? secret : [secret]).filter((s): s is string => typeof s === 'string' && s.length > 0);
-  if (list.length === 0) throw verifyError('missing_secret', 'Pass your secret key (or a list of keys during rotation).');
+  if (list.length === 0) throw verifyError('missing_secret', 'Pass your webhook secret (or a list of secrets during rotation).');
   return list;
 }
 
@@ -229,7 +229,7 @@ export function verifySignature(
  * Verifies a webhook's signature, then parses it. Throws {@link SignatureVerificationError} if the
  * signature does not match. Pass the **raw** request body, not parsed JSON.
  *
- * @param secret Your secret key, or several keys while rotating.
+ * @param secret Your webhook secret, or several while rotating.
  */
 export function constructEvent(
   rawBody: RawBody,
@@ -240,7 +240,7 @@ export function constructEvent(
   const body = toBuffer(rawBody);
   const given = normalizeSignature(signature);
   if (!verifySignature(body, given.toString('hex'), secret)) {
-    throw verifyError('signature_mismatch', 'Webhook signature does not match. Check that you use the raw body and the right secret key.');
+    throw verifyError('signature_mismatch', 'Webhook signature does not match. Check that you use the raw body and the right webhook secret.');
   }
   let payload: unknown;
   try {
@@ -286,18 +286,18 @@ export function dedupeKey(event: WebhookEvent): string {
   return parts.join(':');
 }
 
-/** Webhook helpers bound to a client's secret key. */
+/** Webhook helpers bound to a client's webhook secret. */
 export class Webhooks {
   constructor(private readonly defaultSecret: () => string | null) {}
 
   private secrets(secret?: string | ReadonlyArray<string>): string | ReadonlyArray<string> {
     if (secret !== undefined) return secret;
     const s = this.defaultSecret();
-    if (!s) throw verifyError('missing_secret', 'Pass your secret key (or a list of keys during rotation).');
+    if (!s) throw verifyError('missing_secret', 'Pass your webhook secret (or a list of secrets during rotation).');
     return s;
   }
 
-  /** See {@link constructEvent}. Uses the client's secret key unless you pass `secret`. */
+  /** See {@link constructEvent}. Uses the client's webhook secret unless you pass `secret`. */
   constructEvent(
     rawBody: RawBody,
     signature: string | ReadonlyArray<string> | null | undefined,

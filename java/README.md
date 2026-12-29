@@ -34,7 +34,8 @@ implementation("africa.paypetal:paypetal-java:0.1.0")
 ## 5-minute quickstart
 
 1. In your PayPetal dashboard's developer section (Admin or Developer role):
-   - copy your **secret key**;
+   - create your **secret key** and copy it: it's shown only once;
+   - copy your **webhook secret**, if you receive webhooks;
    - create an application and copy its **App ID**.
 
    Sandbox and production are separate accounts with separate keys, so start with sandbox.
@@ -139,11 +140,12 @@ require authentication (a password or ACL user), use TLS (`rediss://`) when it i
 expose it to the internet.
 
 **Rotating your secret key:**
-1. Deploy the new key.
-2. Clear the token store.
-3. During the overlap, pass both keys to webhook verification (see [Webhooks](#webhooks)).
+1. Reset it in the dashboard. The old key stops working at once, and tokens issued with it are cancelled within
+   seconds.
+2. Deploy the new key.
+3. Clear the token store.
 
-Tokens issued before the rotation keep working until they expire.
+Webhooks aren't affected: they're signed with your webhook secret (see [Webhooks](#webhooks)).
 
 ## Payment links and collections
 
@@ -290,8 +292,13 @@ res.getHeaders().get("x-request-id");
 
 ## Webhooks
 
-PayPetal signs each webhook with your **secret key**. The `X-PayPetal-Signature` header is the hex HMAC-SHA256 of
+PayPetal signs each webhook with your **webhook secret**. The `X-PayPetal-Signature` header is the hex HMAC-SHA256 of
 the raw request body. Verify the **exact raw bytes**: a parsed and re-serialised body will not match.
+
+The webhook secret is in your dashboard, next to your secret key. Set `PAYPETAL_WEBHOOK_SECRET`, or pass
+`webhookSecret` to the client.
+It's a separate value from your secret key. Older accounts used one key for both: there, the dashboard shows that
+key as your webhook secret until you reset either one.
 
 ### Spring Boot
 
@@ -331,7 +338,7 @@ The full example, with the client `@Bean`, is in [`examples/spring`](examples/sp
 
 ### Without a framework
 
-`Webhook.constructEvent(rawBody, signature, secretKey)` works without a client. See
+`Webhook.constructEvent(rawBody, signature, webhookSecret)` works without a client. See
 [`examples/java/.../WebhookServer.java`](examples/java/africa/paypetal/examples/WebhookServer.java) for an endpoint
 built on the JDK's `HttpServer`.
 
@@ -346,11 +353,12 @@ built on the JDK's `HttpServer`.
 
 ### Notes
 
-- **Key rotation:** pass both keys while you switch, as in
-  `Webhook.constructEvent(raw, sig, List.of(newKey, oldKey))`.
+- **Rotation:** webhooks are signed with the new secret as soon as you reset it. Redeliveries are too. Accept both
+  secrets while you switch, as in
+  `Webhook.constructEvent(raw, sig, List.of(newSecret, oldSecret))`.
 - **Duplicates:** a delivery can be repeated. De-duplicate on `event.dedupeKey()`, which is `event:reference`,
   plus `milestoneId` for milestone events.
-- **Retries:** PayPetal delivers each event up to 3 times. Respond with a 2xx quickly.
+- **Retries:** if you don't answer with a 2xx within 15 seconds, PayPetal resends the event up to 5 times over about 4 hours.
 - **Replay window:** `Webhook.constructEvent(raw, sig, secrets, Duration.ofMinutes(5), null)` rejects old events. It
   is off by default because redeliveries reuse the original timestamp.
 
@@ -416,6 +424,7 @@ try {
 |---|---|---|
 | `environment` | — (required) | `Environment.SANDBOX` / `PRODUCTION`, `"sandbox"` / `"production"`, or `PAYPETAL_ENVIRONMENT` |
 | `appId`, `secretKey` | `PAYPETAL_APP_ID`, `PAYPETAL_SECRET_KEY` | |
+| `webhookSecret` | `PAYPETAL_WEBHOOK_SECRET` | Checks webhook signatures. |
 | `baseUrl` | per environment | for tests and mocks; https only, except localhost |
 | `timeout` | 30 s | per attempt; also the connect timeout of the default HTTP client |
 | `maxRetries` | `2` | `0` disables retries |

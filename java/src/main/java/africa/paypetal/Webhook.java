@@ -27,7 +27,7 @@ import javax.crypto.spec.SecretKeySpec;
 /**
  * Webhook signature verification, parsing and de-duplication.
  *
- * <p>PayPetal signs every webhook with your <b>secret key</b>: the {@value #SIGNATURE_HEADER} header is
+ * <p>PayPetal signs every webhook with your <b>webhook secret</b>: the {@value #SIGNATURE_HEADER} header is
  * the lower-case hex HMAC-SHA256 of the raw request body. Always verify the exact bytes you received,
  * before any JSON parsing.
  */
@@ -102,7 +102,7 @@ public final class Webhook {
       }
     }
     if (out.isEmpty()) {
-      throw error("Pass your secret key (or a list of keys during rotation).", "missing_secret");
+      throw error("Pass your webhook secret (or a list of secrets during rotation).", "missing_secret");
     }
     return out;
   }
@@ -182,7 +182,7 @@ public final class Webhook {
    *
    * @param rawBody the exact request body bytes
    * @param signature the {@value #SIGNATURE_HEADER} header value
-   * @param secrets your secret key, or several during key rotation
+   * @param secrets your webhook secret, or several during rotation
    * @param tolerance if not null, reject events whose {@code timestamp} is further than this from now.
    *     Off by default because PayPetal redelivers the original body (and timestamp) when it retries.
    * @param clock the clock for {@code tolerance}; {@code null} for the system clock
@@ -195,7 +195,7 @@ public final class Webhook {
     byte[] given = signature(signature);
     if (!matches(body, given, secrets)) {
       throw error(
-          "Webhook signature does not match. Check that you use the raw body and the right secret key.",
+          "Webhook signature does not match. Check that you use the raw body and the right webhook secret.",
           "signature_mismatch");
     }
     Object payload;

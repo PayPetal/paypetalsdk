@@ -13,11 +13,13 @@ public class PayPetalConfig {
   public PayPetalClient payPetalClient(
       @Value("${paypetal.environment}") String environment,
       @Value("${paypetal.app-id}") String appId,
-      @Value("${paypetal.secret-key}") String secretKey) {
+      @Value("${paypetal.secret-key}") String secretKey,
+      @Value("${paypetal.webhook-secret}") String webhookSecret) {
     return PayPetalClient.builder()
         .environment(environment) // "sandbox" or "production"
         .appId(appId)
         .secretKey(secretKey)
+        .webhookSecret(webhookSecret)
         .build();
   }
 }

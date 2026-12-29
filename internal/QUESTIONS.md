@@ -105,6 +105,10 @@ The documented `POST /api/v1/sandbox/simulate-transfer` does **not** exist. The 
 → The SDK validates `^\d{3,6}$` client-side (the reference spec pattern). Please fix the guides.
 
 **Q10. Is the webhook signing key the same secret key used for login?**
+**No, since the keys were split (December 2026).** The SDKs take a separate `webhookSecret`, with no fallback to
+the secret key. Accounts from before the split keep one value for both until they reset either one. The original
+answer, from before the split:
+
 **Yes.** The webhook signer is keyed with the same developer secret that login checks (`WebhookSigner.java:39`;
 the secret comes from `InternalApiHandler.java:187`). The signature is lowercase hex HMAC-SHA256 over the
 exact UTF-8 body sent. Unsigned webhooks are never sent.

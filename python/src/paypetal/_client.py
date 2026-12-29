@@ -66,6 +66,7 @@ class _Settings:
         environment: str | None,
         app_id: str | None,
         secret_key: str | None,
+        webhook_secret: str | None,
         base_url: str | None,
         timeout: float,
         max_retries: int,
@@ -91,6 +92,9 @@ class _Settings:
         self.base_url = url
         self.app_id: str | None = app_id if app_id is not None else _env("PAYPETAL_APP_ID")
         self.__secret_key: str | None = secret_key if secret_key is not None else _env("PAYPETAL_SECRET_KEY")
+        self.__webhook_secret: str | None = (
+            webhook_secret if webhook_secret is not None else _env("PAYPETAL_WEBHOOK_SECRET")
+        )
         if not (timeout > 0):
             raise _config_error("timeout must be a positive number of seconds.", "timeout")
         if not isinstance(max_retries, int) or isinstance(max_retries, bool) or not 0 <= max_retries <= 10:  # pyright: ignore[reportUnnecessaryIsInstance]
@@ -108,11 +112,11 @@ class _Settings:
         )
 
     @property
-    def secret_key(self) -> str | None:
-        return self.__secret_key
+    def webhook_secret(self) -> str | None:
+        return self.__webhook_secret
 
     def secrets(self) -> list[str | None]:
-        out: list[str | None] = [self.__secret_key]
+        out: list[str | None] = [self.__secret_key, self.__webhook_secret]
         if self.app_id and self.__secret_key:
             out.append(login_payload(self.app_id, self.__secret_key)["base64Hashed"])
         return out
@@ -138,7 +142,10 @@ class _Settings:
         return token, data.get("expireAt")  # pyright: ignore[reportUnknownMemberType]
 
     def __repr__(self) -> str:
-        return f"_Settings(environment={self.environment!r}, app_id={self.app_id!r}, secret_key='[REDACTED]')"
+        return (
+            f"_Settings(environment={self.environment!r}, app_id={self.app_id!r}, "
+            "secret_key='[REDACTED]', webhook_secret='[REDACTED]')"
+        )
 
 
 class _ClientBase:
@@ -171,6 +178,7 @@ class PayPetal(_ClientBase):
             default, so you never move real money by accident.
         app_id: Defaults to ``PAYPETAL_APP_ID``.
         secret_key: Defaults to ``PAYPETAL_SECRET_KEY``. Server-side only.
+        webhook_secret: Checks webhook signatures; not your secret key. Defaults to ``PAYPETAL_WEBHOOK_SECRET``.
         base_url: Override the API host (tests, mocks). https only, except localhost.
         timeout: Seconds per attempt (default 30).
         max_retries: Automatic retries for safe failures (default 2; 0 disables).
@@ -185,6 +193,7 @@ class PayPetal(_ClientBase):
         environment: Environment | None = None,
         app_id: str | None = None,
         secret_key: str | None = None,
+        webhook_secret: str | None = None,
         base_url: str | None = None,
         timeout: float = 30.0,
         max_retries: int = 2,
@@ -195,9 +204,9 @@ class PayPetal(_ClientBase):
         _clock: Clock | None = None,
     ) -> None:
         self._settings = s = _Settings(
-            environment=environment, app_id=app_id, secret_key=secret_key, base_url=base_url, timeout=timeout,
-            max_retries=max_retries, max_retry_after=max_retry_after, user_agent_suffix=user_agent_suffix,
-            clock=_clock,
+            environment=environment, app_id=app_id, secret_key=secret_key, webhook_secret=webhook_secret,
+            base_url=base_url, timeout=timeout, max_retries=max_retries, max_retry_after=max_retry_after,
+            user_agent_suffix=user_agent_suffix, clock=_clock,
         )
         self._owns_http = http_client is None
         self._http = http_client or httpx.Client(follow_redirects=False)
@@ -219,7 +228,7 @@ class PayPetal(_ClientBase):
         self.payout_accounts = PayoutAccounts(r)
         self.trust_core = TrustCore(r)
         self.trust_vault = TrustVault(r)
-        get_secret: Callable[[], str | None] = lambda: s.secret_key  # noqa: E731
+        get_secret: Callable[[], str | None] = lambda: s.webhook_secret  # noqa: E731
         self.webhooks = Webhooks(get_secret)
 
     def close(self) -> None:
@@ -243,6 +252,7 @@ class AsyncPayPetal(_ClientBase):
         environment: Environment | None = None,
         app_id: str | None = None,
         secret_key: str | None = None,
+        webhook_secret: str | None = None,
         base_url: str | None = None,
         timeout: float = 30.0,
         max_retries: int = 2,
@@ -253,9 +263,9 @@ class AsyncPayPetal(_ClientBase):
         _clock: Clock | None = None,
     ) -> None:
         self._settings = s = _Settings(
-            environment=environment, app_id=app_id, secret_key=secret_key, base_url=base_url, timeout=timeout,
-            max_retries=max_retries, max_retry_after=max_retry_after, user_agent_suffix=user_agent_suffix,
-            clock=_clock,
+            environment=environment, app_id=app_id, secret_key=secret_key, webhook_secret=webhook_secret,
+            base_url=base_url, timeout=timeout, max_retries=max_retries, max_retry_after=max_retry_after,
+            user_agent_suffix=user_agent_suffix, clock=_clock,
         )
         self._owns_http = http_client is None
         self._http = http_client or httpx.AsyncClient(follow_redirects=False)
@@ -277,7 +287,7 @@ class AsyncPayPetal(_ClientBase):
         self.payout_accounts = AsyncPayoutAccounts(r)
         self.trust_core = AsyncTrustCore(r)
         self.trust_vault = AsyncTrustVault(r)
-        get_secret: Callable[[], str | None] = lambda: s.secret_key  # noqa: E731
+        get_secret: Callable[[], str | None] = lambda: s.webhook_secret  # noqa: E731
         self.webhooks = Webhooks(get_secret)
 
     async def aclose(self) -> None:

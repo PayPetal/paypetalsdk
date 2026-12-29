@@ -42,6 +42,7 @@ use Psr\Log\LoggerInterface;
  * - `environment` (required): `sandbox` or `production`, or the PAYPETAL_ENVIRONMENT variable. There is no
  *   default, so you never move real money by accident.
  * - `appId`, `secretKey`: default to PAYPETAL_APP_ID and PAYPETAL_SECRET_KEY.
+ * - `webhookSecret`: checks webhook signatures; not your secret key. Defaults to PAYPETAL_WEBHOOK_SECRET.
  * - `baseUrl`: override the API host (tests, mocks); https only, except localhost.
  * - `timeout`: seconds per attempt (default 30; built-in transport only).
  * - `maxRetries`: automatic retries for safe failures (default 2; 0 disables).
@@ -60,7 +61,7 @@ final class PayPetalClient
         'production' => 'https://connect.paypetal.co',
     ];
 
-    private const OPTIONS = ['environment', 'appId', 'secretKey', 'baseUrl', 'timeout', 'maxRetries', 'maxRetryAfter',
+    private const OPTIONS = ['environment', 'appId', 'secretKey', 'webhookSecret', 'baseUrl', 'timeout', 'maxRetries', 'maxRetryAfter',
         'httpClient', 'requestFactory', 'streamFactory', 'transport', 'curlOptions', 'tokenStore', 'logger',
         'userAgentSuffix', 'clock'];
     private const LOCAL_HOSTS = ['localhost', '127.0.0.1', '::1', '[::1]'];
@@ -82,10 +83,11 @@ final class PayPetalClient
     public readonly ?string $appId;
 
     private ?Secret $secretKey;
+    private ?Secret $webhookSecret;
     private Requester $requester;
 
     /**
-     * @param array{environment?: 'sandbox'|'production', appId?: string, secretKey?: string, baseUrl?: string, timeout?: int|float, maxRetries?: int, maxRetryAfter?: int|float, httpClient?: ClientInterface, requestFactory?: RequestFactoryInterface, streamFactory?: StreamFactoryInterface, transport?: Transport, curlOptions?: array<int, mixed>, tokenStore?: TokenStore, logger?: LoggerInterface, userAgentSuffix?: string} $options
+     * @param array{environment?: 'sandbox'|'production', appId?: string, secretKey?: string, webhookSecret?: string, baseUrl?: string, timeout?: int|float, maxRetries?: int, maxRetryAfter?: int|float, httpClient?: ClientInterface, requestFactory?: RequestFactoryInterface, streamFactory?: StreamFactoryInterface, transport?: Transport, curlOptions?: array<int, mixed>, tokenStore?: TokenStore, logger?: LoggerInterface, userAgentSuffix?: string} $options
      *
      * @throws ValidationException on invalid configuration
      */
@@ -106,6 +108,8 @@ final class PayPetalClient
         $this->appId = is_string($appId) ? $appId : null;
         $secret = $options['secretKey'] ?? self::env('PAYPETAL_SECRET_KEY');
         $this->secretKey = is_string($secret) && $secret !== '' ? new Secret($secret) : null;
+        $webhookSecret = $options['webhookSecret'] ?? self::env('PAYPETAL_WEBHOOK_SECRET');
+        $this->webhookSecret = is_string($webhookSecret) && $webhookSecret !== '' ? new Secret($webhookSecret) : null;
 
         $timeout = $options['timeout'] ?? 30;
         if (!is_int($timeout) && !is_float($timeout) || $timeout <= 0) {
@@ -161,7 +165,7 @@ final class PayPetalClient
         $this->payoutAccounts = new PayoutAccounts($r);
         $this->trustCore = new TrustCore($r);
         $this->trustVault = new TrustVault($r);
-        $this->webhooks = new Webhooks(fn (): ?string => $this->secretKey?->reveal());
+        $this->webhooks = new Webhooks(fn (): ?string => $this->webhookSecret?->reveal());
     }
 
     /**
@@ -208,12 +212,15 @@ final class PayPetalClient
     /** @return list<string> */
     private function secrets(): array
     {
-        if ($this->secretKey === null) {
-            return [];
+        $out = [];
+        if ($this->secretKey !== null) {
+            $out[] = $this->secretKey->reveal();
+            if ($this->appId !== null && $this->appId !== '') {
+                $out[] = self::loginPayload($this->appId, $out[0])['base64Hashed'];
+            }
         }
-        $out = [$this->secretKey->reveal()];
-        if ($this->appId !== null && $this->appId !== '') {
-            $out[] = self::loginPayload($this->appId, $out[0])['base64Hashed'];
+        if ($this->webhookSecret !== null) {
+            $out[] = $this->webhookSecret->reveal();
         }
 
         return $out;

@@ -9,6 +9,7 @@ const SENSITIVE_KEYS = new Set([
   'authorization',
   'secretkey',
   'secret',
+  'webhooksecret',
   'base64hashed',
   'accesstoken',
   'token',

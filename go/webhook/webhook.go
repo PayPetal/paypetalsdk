@@ -1,6 +1,6 @@
 // Package webhook verifies, parses and de-duplicates PayPetal webhooks.
 //
-// PayPetal signs every webhook with your secret key: the X-PayPetal-Signature header is the lower-case
+// PayPetal signs every webhook with your webhook secret: the X-PayPetal-Signature header is the lower-case
 // hex HMAC-SHA256 of the raw request body. Always verify the exact bytes you received, before any JSON
 // parsing.
 package webhook
@@ -95,7 +95,7 @@ func matches(body, given []byte, secrets []string) (bool, error) {
 		}
 	}
 	if !any {
-		return false, fail("Pass your secret key (or several keys during rotation).", "missing_secret")
+		return false, fail("Pass your webhook secret (or several secrets during rotation).", "missing_secret")
 	}
 	return ok, nil
 }
@@ -134,7 +134,7 @@ func ConstructEventWithOptions(rawBody []byte, signature string, secrets []strin
 		return nil, err
 	}
 	if !ok {
-		return nil, fail("Webhook signature does not match. Check that you use the raw body and the right secret key.",
+		return nil, fail("Webhook signature does not match. Check that you use the raw body and the right webhook secret.",
 			"signature_mismatch")
 	}
 	parsed, err := jsonx.Parse(rawBody)

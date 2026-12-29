@@ -4,7 +4,7 @@
     "title": "PayPetal Merchant API",
     "version": "1.0.0",
     "summary": "Payments, collections, payouts and escrow for Nigerian merchants.",
-    "description": "Accept payments, collect bank transfers, manage customers and sub-wallets, send bank payouts, and hold money in escrow (TrustCore and TrustVault).\n\nNew here? Start with the **Getting Started** guide. It walks you from credentials to a complete escrow flow.\n\n## Authentication\n1. Base64-encode `secretKey:appId` and send it to `POST /api/auth/login` as `base64Hashed`.\n2. Send the returned `accessToken` as `Authorization: Bearer <accessToken>` on every other call.\n3. Tokens last **7 days**. There's no refresh endpoint, so log in again before `expireAt`.\n\nSandbox and production are separate environments with separate accounts and keys.\n\n## Responses\nEvery response uses one envelope:\n\n```json\n{ \"status\": \"success\", \"responseCode\": \"00\", \"message\": \"successful\", \"responseData\": { } }\n{ \"status\": \"error\", \"responseCode\": \"400\", \"message\": \"Customer not found\",\n  \"responseData\": { \"type\": \"resource_not_found\", \"code\": \"customer_not_found\", \"message\": \"Customer not found\", \"param\": null } }\n```\n\nBranch on `responseData.code`. HTTP status: `200` success, `400` invalid request or conflict, `401` auth, `404` the ID/reference doesn't exist (or the endpoint doesn't), `405` wrong method, `429` rate limited, `500` server error.\n\n## Amounts\nEvery amount is in **naira**, with up to 2 decimal places. Requests take a string (`\"25000.00\"` is ₦25,000); responses return a number.\n\n## Pagination\nEvery listing takes a 1-based `page` and a `size`, and returns `content`, `totalElements`, `totalPages`, `pageNumber` and `pageSize`.\n\n## Webhooks\nEvery webhook carries `X-PayPetal-Signature`: the hex HMAC-SHA256 of the raw body, keyed with your secret key. Verify it before acting.\n\n## Rate limits\n100 requests per minute per application, with bursts up to 100. Customer create/update and TrustVault endpoints also have a 60-per-minute limit. See `X-RateLimit-*` and `Retry-After`.\n",
+    "description": "Accept payments, collect bank transfers, manage customers and sub-wallets, send bank payouts, and hold money in escrow (TrustCore and TrustVault).\n\nNew here? Start with the **Getting Started** guide. It walks you from credentials to a complete escrow flow.\n\n## Authentication\n1. Base64-encode `secretKey:appId` and send it to `POST /api/auth/login` as `base64Hashed`.\n2. Send the returned `accessToken` as `Authorization: Bearer <accessToken>` on every other call.\n3. Tokens last **7 days**. There's no refresh endpoint, so log in again before `expireAt`.\n\nSandbox and production are separate environments with separate accounts and keys.\n\n## Responses\nEvery response uses one envelope:\n\n```json\n{ \"status\": \"success\", \"responseCode\": \"00\", \"message\": \"successful\", \"responseData\": { } }\n{ \"status\": \"error\", \"responseCode\": \"400\", \"message\": \"Customer not found\",\n  \"responseData\": { \"type\": \"resource_not_found\", \"code\": \"customer_not_found\", \"message\": \"Customer not found\", \"param\": null } }\n```\n\nBranch on `responseData.code`. HTTP status: `200` success, `400` invalid request or conflict, `401` auth, `404` the ID/reference doesn't exist (or the endpoint doesn't), `405` wrong method, `429` rate limited, `500` server error.\n\n## Amounts\nEvery amount is in **naira**, with up to 2 decimal places. Requests take a string (`\"25000.00\"` is ₦25,000); responses return a number.\n\n## Pagination\nEvery listing takes a 1-based `page` and a `size`, and returns `content`, `totalElements`, `totalPages`, `pageNumber` and `pageSize`.\n\n## Webhooks\nEvery webhook carries `X-PayPetal-Signature`: the hex HMAC-SHA256 of the raw body, keyed with your webhook secret (not your secret key). Verify it before acting.\n\n## Rate limits\n100 requests per minute per application, with bursts up to 100. Customer create/update and TrustVault endpoints also have a 60-per-minute limit. See `X-RateLimit-*` and `Retry-After`.\n",
     "contact": {
       "name": "PayPetal Developer Support",
       "email": "developer@paypetalhq.com",
@@ -6457,7 +6457,7 @@
             "name": "X-PayPetal-Signature",
             "in": "header",
             "required": true,
-            "description": "Lowercase hex HMAC-SHA256 of the **raw request body**, keyed with your secret key. Recompute it over the exact bytes you received (before JSON parsing) and compare in constant time. Reject the request if it doesn't match.",
+            "description": "Lowercase hex HMAC-SHA256 of the **raw request body**, keyed with your webhook secret (not your secret key). Recompute it over the exact bytes you received (before JSON parsing) and compare in constant time. Reject the request if it doesn't match.",
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{64}$"
@@ -6508,7 +6508,7 @@
             "description": "Any 2xx tells PayPetal the delivery succeeded. Respond within 15 seconds and do slow work afterwards."
           },
           "default": {
-            "description": "Any non-2xx response, or a network error or timeout, is retried: 3 attempts in total, about 2 then 4 seconds apart. After that the event is dropped; you can resend it from the dashboard."
+            "description": "Any non-2xx response, or a network error or timeout, is resent automatically up to 5 times: after 1 minute, then 5 minutes, 15 minutes, 1 hour and 3 hours. After that you can resend it from the dashboard."
           }
         }
       }
@@ -6526,7 +6526,7 @@
             "name": "X-PayPetal-Signature",
             "in": "header",
             "required": true,
-            "description": "Lowercase hex HMAC-SHA256 of the **raw request body**, keyed with your secret key. Recompute it over the exact bytes you received (before JSON parsing) and compare in constant time. Reject the request if it doesn't match.",
+            "description": "Lowercase hex HMAC-SHA256 of the **raw request body**, keyed with your webhook secret (not your secret key). Recompute it over the exact bytes you received (before JSON parsing) and compare in constant time. Reject the request if it doesn't match.",
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{64}$"
@@ -6588,7 +6588,7 @@
             "description": "Any 2xx tells PayPetal the delivery succeeded. Respond within 15 seconds and do slow work afterwards."
           },
           "default": {
-            "description": "Any non-2xx response, or a network error or timeout, is retried: 3 attempts in total, about 2 then 4 seconds apart. After that the event is dropped; you can resend it from the dashboard."
+            "description": "Any non-2xx response, or a network error or timeout, is resent automatically up to 5 times: after 1 minute, then 5 minutes, 15 minutes, 1 hour and 3 hours. After that you can resend it from the dashboard."
           }
         }
       }
@@ -6606,7 +6606,7 @@
             "name": "X-PayPetal-Signature",
             "in": "header",
             "required": true,
-            "description": "Lowercase hex HMAC-SHA256 of the **raw request body**, keyed with your secret key. Recompute it over the exact bytes you received (before JSON parsing) and compare in constant time. Reject the request if it doesn't match.",
+            "description": "Lowercase hex HMAC-SHA256 of the **raw request body**, keyed with your webhook secret (not your secret key). Recompute it over the exact bytes you received (before JSON parsing) and compare in constant time. Reject the request if it doesn't match.",
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{64}$"
@@ -6661,7 +6661,7 @@
             "description": "Any 2xx tells PayPetal the delivery succeeded. Respond within 15 seconds and do slow work afterwards."
           },
           "default": {
-            "description": "Any non-2xx response, or a network error or timeout, is retried: 3 attempts in total, about 2 then 4 seconds apart. After that the event is dropped; you can resend it from the dashboard."
+            "description": "Any non-2xx response, or a network error or timeout, is resent automatically up to 5 times: after 1 minute, then 5 minutes, 15 minutes, 1 hour and 3 hours. After that you can resend it from the dashboard."
           }
         }
       }
@@ -6679,7 +6679,7 @@
             "name": "X-PayPetal-Signature",
             "in": "header",
             "required": true,
-            "description": "Lowercase hex HMAC-SHA256 of the **raw request body**, keyed with your secret key. Recompute it over the exact bytes you received (before JSON parsing) and compare in constant time. Reject the request if it doesn't match.",
+            "description": "Lowercase hex HMAC-SHA256 of the **raw request body**, keyed with your webhook secret (not your secret key). Recompute it over the exact bytes you received (before JSON parsing) and compare in constant time. Reject the request if it doesn't match.",
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{64}$"
@@ -6736,7 +6736,7 @@
             "description": "Any 2xx tells PayPetal the delivery succeeded. Respond within 15 seconds and do slow work afterwards."
           },
           "default": {
-            "description": "Any non-2xx response, or a network error or timeout, is retried: 3 attempts in total, about 2 then 4 seconds apart. After that the event is dropped; you can resend it from the dashboard."
+            "description": "Any non-2xx response, or a network error or timeout, is resent automatically up to 5 times: after 1 minute, then 5 minutes, 15 minutes, 1 hour and 3 hours. After that you can resend it from the dashboard."
           }
         }
       }
@@ -6754,7 +6754,7 @@
             "name": "X-PayPetal-Signature",
             "in": "header",
             "required": true,
-            "description": "Lowercase hex HMAC-SHA256 of the **raw request body**, keyed with your secret key. Recompute it over the exact bytes you received (before JSON parsing) and compare in constant time. Reject the request if it doesn't match.",
+            "description": "Lowercase hex HMAC-SHA256 of the **raw request body**, keyed with your webhook secret (not your secret key). Recompute it over the exact bytes you received (before JSON parsing) and compare in constant time. Reject the request if it doesn't match.",
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{64}$"
@@ -6814,7 +6814,7 @@
             "description": "Any 2xx tells PayPetal the delivery succeeded. Respond within 15 seconds and do slow work afterwards."
           },
           "default": {
-            "description": "Any non-2xx response, or a network error or timeout, is retried: 3 attempts in total, about 2 then 4 seconds apart. After that the event is dropped; you can resend it from the dashboard."
+            "description": "Any non-2xx response, or a network error or timeout, is resent automatically up to 5 times: after 1 minute, then 5 minutes, 15 minutes, 1 hour and 3 hours. After that you can resend it from the dashboard."
           }
         }
       }
@@ -6832,7 +6832,7 @@
             "name": "X-PayPetal-Signature",
             "in": "header",
             "required": true,
-            "description": "Lowercase hex HMAC-SHA256 of the **raw request body**, keyed with your secret key. Recompute it over the exact bytes you received (before JSON parsing) and compare in constant time. Reject the request if it doesn't match.",
+            "description": "Lowercase hex HMAC-SHA256 of the **raw request body**, keyed with your webhook secret (not your secret key). Recompute it over the exact bytes you received (before JSON parsing) and compare in constant time. Reject the request if it doesn't match.",
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{64}$"
@@ -6893,7 +6893,7 @@
             "description": "Any 2xx tells PayPetal the delivery succeeded. Respond within 15 seconds and do slow work afterwards."
           },
           "default": {
-            "description": "Any non-2xx response, or a network error or timeout, is retried: 3 attempts in total, about 2 then 4 seconds apart. After that the event is dropped; you can resend it from the dashboard."
+            "description": "Any non-2xx response, or a network error or timeout, is resent automatically up to 5 times: after 1 minute, then 5 minutes, 15 minutes, 1 hour and 3 hours. After that you can resend it from the dashboard."
           }
         }
       }
@@ -6911,7 +6911,7 @@
             "name": "X-PayPetal-Signature",
             "in": "header",
             "required": true,
-            "description": "Lowercase hex HMAC-SHA256 of the **raw request body**, keyed with your secret key. Recompute it over the exact bytes you received (before JSON parsing) and compare in constant time. Reject the request if it doesn't match.",
+            "description": "Lowercase hex HMAC-SHA256 of the **raw request body**, keyed with your webhook secret (not your secret key). Recompute it over the exact bytes you received (before JSON parsing) and compare in constant time. Reject the request if it doesn't match.",
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{64}$"
@@ -6966,7 +6966,7 @@
             "description": "Any 2xx tells PayPetal the delivery succeeded. Respond within 15 seconds and do slow work afterwards."
           },
           "default": {
-            "description": "Any non-2xx response, or a network error or timeout, is retried: 3 attempts in total, about 2 then 4 seconds apart. After that the event is dropped; you can resend it from the dashboard."
+            "description": "Any non-2xx response, or a network error or timeout, is resent automatically up to 5 times: after 1 minute, then 5 minutes, 15 minutes, 1 hour and 3 hours. After that you can resend it from the dashboard."
           }
         }
       }
@@ -6984,7 +6984,7 @@
             "name": "X-PayPetal-Signature",
             "in": "header",
             "required": true,
-            "description": "Lowercase hex HMAC-SHA256 of the **raw request body**, keyed with your secret key. Recompute it over the exact bytes you received (before JSON parsing) and compare in constant time. Reject the request if it doesn't match.",
+            "description": "Lowercase hex HMAC-SHA256 of the **raw request body**, keyed with your webhook secret (not your secret key). Recompute it over the exact bytes you received (before JSON parsing) and compare in constant time. Reject the request if it doesn't match.",
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{64}$"
@@ -7032,7 +7032,7 @@
             "description": "Any 2xx tells PayPetal the delivery succeeded. Respond within 15 seconds and do slow work afterwards."
           },
           "default": {
-            "description": "Any non-2xx response, or a network error or timeout, is retried: 3 attempts in total, about 2 then 4 seconds apart. After that the event is dropped; you can resend it from the dashboard."
+            "description": "Any non-2xx response, or a network error or timeout, is resent automatically up to 5 times: after 1 minute, then 5 minutes, 15 minutes, 1 hour and 3 hours. After that you can resend it from the dashboard."
           }
         }
       }
@@ -7050,7 +7050,7 @@
             "name": "X-PayPetal-Signature",
             "in": "header",
             "required": true,
-            "description": "Lowercase hex HMAC-SHA256 of the **raw request body**, keyed with your secret key. Recompute it over the exact bytes you received (before JSON parsing) and compare in constant time. Reject the request if it doesn't match.",
+            "description": "Lowercase hex HMAC-SHA256 of the **raw request body**, keyed with your webhook secret (not your secret key). Recompute it over the exact bytes you received (before JSON parsing) and compare in constant time. Reject the request if it doesn't match.",
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{64}$"
@@ -7104,7 +7104,7 @@
             "description": "Any 2xx tells PayPetal the delivery succeeded. Respond within 15 seconds and do slow work afterwards."
           },
           "default": {
-            "description": "Any non-2xx response, or a network error or timeout, is retried: 3 attempts in total, about 2 then 4 seconds apart. After that the event is dropped; you can resend it from the dashboard."
+            "description": "Any non-2xx response, or a network error or timeout, is resent automatically up to 5 times: after 1 minute, then 5 minutes, 15 minutes, 1 hour and 3 hours. After that you can resend it from the dashboard."
           }
         }
       }
@@ -7122,7 +7122,7 @@
             "name": "X-PayPetal-Signature",
             "in": "header",
             "required": true,
-            "description": "Lowercase hex HMAC-SHA256 of the **raw request body**, keyed with your secret key. Recompute it over the exact bytes you received (before JSON parsing) and compare in constant time. Reject the request if it doesn't match.",
+            "description": "Lowercase hex HMAC-SHA256 of the **raw request body**, keyed with your webhook secret (not your secret key). Recompute it over the exact bytes you received (before JSON parsing) and compare in constant time. Reject the request if it doesn't match.",
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{64}$"
@@ -7179,7 +7179,7 @@
             "description": "Any 2xx tells PayPetal the delivery succeeded. Respond within 15 seconds and do slow work afterwards."
           },
           "default": {
-            "description": "Any non-2xx response, or a network error or timeout, is retried: 3 attempts in total, about 2 then 4 seconds apart. After that the event is dropped; you can resend it from the dashboard."
+            "description": "Any non-2xx response, or a network error or timeout, is resent automatically up to 5 times: after 1 minute, then 5 minutes, 15 minutes, 1 hour and 3 hours. After that you can resend it from the dashboard."
           }
         }
       }

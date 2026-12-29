@@ -128,7 +128,7 @@ class ExamplesTest {
     } catch (ClassNotFoundException e) {
       return; // Java 11: the Spring examples are not compiled
     }
-    PayPetalClient c = UnitTest.builder(new UnitTest.Scripted(a -> null)).secretKey(SECRET).build();
+    PayPetalClient c = UnitTest.builder(new UnitTest.Scripted(a -> null)).webhookSecret(SECRET).build();
     Object controller = cls.getConstructor(PayPetalClient.class).newInstance(c);
     String body = "{\"event\":\"payout.failed\",\"reference\":\"order-1\",\"status\":\"FAILED\"}";
     java.lang.reflect.Method receive = cls.getMethod("receive", byte[].class, String.class);

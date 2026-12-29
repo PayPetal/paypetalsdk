@@ -2,6 +2,7 @@
 
 // Register in bootstrap/providers.php (Laravel 11+) or config/app.php. Put the keys in .env:
 //   PAYPETAL_ENVIRONMENT=production  PAYPETAL_APP_ID=...  PAYPETAL_SECRET_KEY=...
+//   PAYPETAL_WEBHOOK_SECRET=...
 
 declare(strict_types=1);
 
